@@ -95,7 +95,8 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <div class="wrap">
 <header>
   <h1>콜라주 메이커</h1>
-  <a href="mosaic/" style="color:var(--mute);font-size:14px;text-decoration:none;border-bottom:1px solid var(--line);margin-right:auto;margin-left:12px">부분 모자이크 →</a>
+  <a href="mosaic/" style="color:var(--mute);font-size:14px;text-decoration:none;border-bottom:1px solid var(--line);margin-left:12px">부분 모자이크</a>
+  <a href="png2jpg/" style="color:var(--mute);font-size:14px;text-decoration:none;border-bottom:1px solid var(--line);margin-right:auto">PNG→JPG</a>
   <p>사진을 한번에 넣고, 끌어서 순서와 위치를 맞추세요.</p>
 </header>
 <div class="main">
@@ -231,7 +232,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='c-20261205-2';
+const VER='c-20261205-3';
 // 새 버전 자동 확인: 브라우저가 예전 파일을 기억하고 있으면 한 번 새로고침
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER){if(sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);

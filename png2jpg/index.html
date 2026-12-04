@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>PNG → JPG 변환</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JPG 변환">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 콜라주·모자이크와 같은 집안의 조용한 작업 도구.
+   IDEA: 사진 묶음을 넣으면 한 폴더로 묶여 나오는 변환 작업대.
+   PICTURE: 큰 놓기 영역 → 사진 썸네일 격자(진행 상태 표시), 옆에 설정과 저장.
+   COLOUR/TYPE: 차가운 흰 바탕, 먹색, 핫핑크 하나. Noto Sans KR + 숫자 Space Grotesk.
+   LAYOUT: 왼쪽 사진 목록, 오른쪽 설정·저장. 760px 아래에서는 쌓이고 하단 고정 버튼. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f7,#111317);--panel:light-dark(#ffffff,#1a1d23);--ink:light-dark(#14161a,#eef0f3);--mute:light-dark(#5d6470,#9aa2ae);--line:light-dark(#dde1e7,#2c3139);--acc:#ff2e7e;--soft:light-dark(#e4e8ee,#22262d);--ok:light-dark(#1f8a5b,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Space Grotesk","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,32px) max(3vw,14px) 48px}
+.top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:700;margin-right:auto}
+.top a{color:var(--mute);font-size:14px;text-decoration:none;border-bottom:1px solid var(--line)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--panel);padding:clamp(20px,4vw,40px);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.on{border-color:var(--acc)}
+.drop.on{background:light-dark(#fff0f6,#2a1a22)}
+.drop svg{width:120px;height:auto;margin-bottom:10px}
+.drop b{display:block;font-size:19px;margin-bottom:4px}
+.drop span{color:var(--mute);font-size:15px}
+.drop.mini{padding:14px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+.drop.mini svg{width:46px;margin:0}.drop.mini b{font-size:16px;margin:0}.drop.mini span{font-size:13px}
+.listh{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:18px 0 10px}
+.listh b{font-size:16px}.listh .num{color:var(--mute);font-size:14px;margin-right:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.it{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.it .th{aspect-ratio:1;background:repeating-conic-gradient(light-dark(#e9ecf1,#262a31) 0 25%,transparent 0 50%) 0 0/16px 16px;display:grid;place-items:center}
+.it img{width:100%;height:100%;object-fit:contain;display:block}
+.it .meta{padding:7px 9px 8px;font-size:12px;line-height:1.35}
+.it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:13px}
+.it .sz{color:var(--mute)}
+.it .st{position:absolute;left:7px;top:7px;font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(20,22,26,.78);color:#fff}
+.it.done .st{background:var(--ok)}.it.err .st{background:#c33}
+.it.work .th::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35)}
+.it .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(20,22,26,.78);color:#fff;cursor:pointer;font-size:16px;line-height:1}
+.empty-note{color:var(--mute);font-size:14px;margin:10px 0 0}
+</style>
+<div class="wrap">
+  <div class="top">
+    <h1>PNG → JPG 변환</h1>
+    <a href="../">콜라주 메이커</a><a href="../mosaic/">부분 모자이크</a>
+  </div>
+  <div class="main">
+    <section>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="사진 추가">
+        <svg viewBox="0 0 120 70" aria-hidden="true"><rect x="4" y="10" width="44" height="50" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/><text x="26" y="41" font-size="13" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-family="Space Grotesk,sans-serif" font-weight="600">PNG</text><path d="M56 35h12m-5-6 6 6-6 6" fill="none" stroke="#ff2e7e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="72" y="10" width="44" height="50" rx="6" fill="#ff2e7e"/><text x="94" y="41" font-size="13" text-anchor="middle" fill="#fff" font-family="Space Grotesk,sans-serif" font-weight="600">JPG</text></svg>
+        <div><b>사진을 여기에 끌어다 놓거나 눌러서 고르세요</b><span>여러 장을 한 번에 넣을 수 있어요 · PNG, WEBP, GIF, BMP</span></div>
+      </div>
+      <div class="listh" id="listh" hidden><b>사진 목록</b><span class="num" id="cnt"></span><button class="btn" id="clear">모두 지우기</button></div>
+      <div class="grid" id="grid"></div>
+      <p class="empty-note" id="note">사진은 서버로 올라가지 않고 이 기기 안에서만 변환돼요.</p>
+    </section>
+
+<style>
+aside{display:grid;gap:12px;position:sticky;top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--mute)}
+.field+.field{margin-top:14px}
+.field label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.field label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+input[type=text],select{width:100%;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:16px}
+.sws{display:flex;gap:8px;align-items:center}
+.sw{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--panel);cursor:pointer}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.prog{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 8px}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.sum{font-size:14px;display:grid;gap:2px;margin-bottom:12px}
+.sum .num{font-size:15px}
+.acts{display:grid;gap:8px}
+.acts .btn{width:100%;min-height:48px}
+.bar{display:none}
+@media(max-width:760px){
+  .wrap{padding:calc(12px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
+  .main{grid-template-columns:minmax(0,1fr)}
+  aside{position:static}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .bar{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+  .bar .btn{min-height:50px;font-weight:700}
+}
+</style>
+    <aside>
+      <div class="card">
+        <h2>변환 설정</h2>
+        <div class="field"><label for="q">JPG 화질 <b class="num" id="qv">92%</b></label><input id="q" type="range" min="50" max="100" value="92"><p class="hint" id="qh">높을수록 선명하고 용량이 커요. 90~95%면 눈으로 차이가 거의 없어요.</p></div>
+        <div class="field"><label>투명한 부분 채울 색 <b>JPG는 투명 배경이 없어요</b></label>
+          <div class="sws"><button class="sw" data-c="#ffffff" style="background:#fff" aria-label="흰색" aria-pressed="true"></button><button class="sw" data-c="#000000" style="background:#000" aria-label="검정" aria-pressed="false"></button><input type="color" id="bgc" value="#ffffff" aria-label="직접 고르기"></div></div>
+        <div class="field"><label for="rs">크기</label>
+          <select id="rs"><option value="0">원본 크기 그대로</option><option value="3840">긴 변 최대 3840px</option><option value="2560">긴 변 최대 2560px</option><option value="1920">긴 변 최대 1920px</option><option value="1280">긴 변 최대 1280px</option></select></div>
+        <div class="field"><label for="fd">저장할 폴더 이름</label><input type="text" id="fd" maxlength="80" autocomplete="off"></div>
+      </div>
+      <div class="card">
+        <h2>변환·저장</h2>
+        <div class="prog" aria-hidden="true"><i id="pb"></i></div>
+        <div class="sum" id="sum"><span>사진을 넣으면 여기에 진행 상황이 보여요.</span></div>
+        <div class="acts">
+          <button class="btn pri" id="go" disabled>JPG로 변환하기</button>
+          <button class="btn acc" id="saveDir" hidden>폴더로 저장 (위치 고르기)</button>
+          <button class="btn" id="saveZip" hidden>ZIP으로 받기 (풀면 폴더)</button>
+          <button class="btn" id="saveShare" hidden>사진 앱에 저장</button>
+        </div>
+        <p class="hint" id="howto"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="bar"><button class="btn" id="mAdd">＋ 사진 추가</button><button class="btn pri" id="mGo" disabled>JPG로 변환</button></div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:9;background:rgba(20,22,26,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;max-width:calc(100vw - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){#toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
+</style>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="file" accept="image/png,image/webp,image/gif,image/bmp,image/jpeg,.png,.webp,.gif,.bmp" multiple hidden>
+
+<script>
+{
+const VER='p-20261205-1';
+try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
+const $=id=>document.getElementById(id);
+const items=[];let uid=0,busy=false;
+const S={q:92,bg:'#ffffff',rs:0};
+try{const p=JSON.parse(localStorage.getItem('p2j')||'{}');for(const k of['q','bg','rs'])if(p[k]!=null)S[k]=p[k]}catch(e){}
+const persist=()=>{try{localStorage.setItem('p2j',JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(b<10485760?2:1)+' MB';
+let toastT=0;const toast=t=>{const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2800)};
+const pad=n=>String(n).padStart(2,'0');
+const stamp=()=>{const d=new Date();return`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`};
+$('fd').value='JPG변환_'+stamp();
+const folder=()=>($('fd').value.trim()||'JPG변환_'+stamp()).replace(/[\\/:*?"<>|]/g,'_').replace(/^\.+/,'');
+const canDir='showDirectoryPicker' in window;
+const coarse=matchMedia('(pointer:coarse)').matches;
+
+// 추가
+function add(files){
+  const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(png|webp|gif|bmp)$/i.test(f.name));
+  if(!list.length){toast('이미지 파일만 넣을 수 있어요.');return}
+  for(const f of list)items.push({id:++uid,file:f,name:f.name,url:URL.createObjectURL(f),st:'wait',out:null});
+  dirty();render();toast(`${list.length}장을 추가했어요.`);
+}
+$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+const pick=()=>{if(!busy)$('file').click()};
+$('drop').onclick=pick;$('mAdd').onclick=pick;
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+let dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();dc++;$('drop').classList.add('on')});
+document.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('drop').classList.remove('on')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').classList.remove('on');if(!busy&&e.dataTransfer.files.length)add(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData||{}).files||[]];if(fs.length&&!busy)add(fs)});
+
+// 목록
+function stLabel(it){return{wait:'대기',work:'변환 중',done:'완료',err:'실패'}[it.st]}
+function render(){
+  const n=items.length;$('listh').hidden=!n;$('drop').classList.toggle('mini',n>0);
+  const inSize=items.reduce((a,b)=>a+b.file.size,0);
+  $('cnt').textContent=n?`${n}장 · ${fmt(inSize)}`:'';
+  $('grid').innerHTML=items.map(it=>`<div class="it ${it.st}" data-id="${it.id}"><div class="th"><img src="${it.url}" alt="" loading="lazy"></div><span class="st">${stLabel(it)}</span>${busy?'':`<button class="x" data-x="${it.id}" aria-label="빼기">×</button>`}<div class="meta"><div class="nm" title="${esc(it.name)}">${esc(it.name)}</div><div class="sz num">${fmt(it.file.size)}${it.out?' → '+fmt(it.out.size):''}${it.err?' · '+esc(it.err):''}</div></div></div>`).join('');
+  summary();
+}
+$('grid').onclick=e=>{const x=e.target.closest('[data-x]');if(!x||busy)return;const i=items.findIndex(it=>it.id===+x.dataset.x);if(i>=0){URL.revokeObjectURL(items[i].url);items.splice(i,1);render()}};
+$('clear').onclick=()=>{if(busy)return;items.splice(0).forEach(it=>URL.revokeObjectURL(it.url));render()};
+function summary(){
+  const n=items.length,done=items.filter(i=>i.st==='done'),err=items.filter(i=>i.st==='err').length;
+  const ready=n&&done.length===n-err&&done.length>0&&!busy;
+  $('go').disabled=$('mGo').disabled=!n||busy;
+  $('go').textContent=$('mGo').textContent=busy?'변환 중…':ready?'다시 변환하기':'JPG로 변환하기';
+  $('saveDir').hidden=!(ready&&canDir);$('saveZip').hidden=!ready;$('saveShare').hidden=!(ready&&coarse&&navigator.canShare);
+  $('pb').style.width=n?((done.length+err)/n*100)+'%':'0';
+  if(!n){$('sum').innerHTML='<span>사진을 넣으면 여기에 진행 상황이 보여요.</span>';$('howto').textContent='';return}
+  const a=items.reduce((s,i)=>s+i.file.size,0),b=done.reduce((s,i)=>s+i.out.size,0);
+  $('sum').innerHTML=`<span><b class="num">${done.length}</b> / <span class="num">${n}</span>장 완료${err?` · 실패 ${err}장`:''}</span>`+(done.length?`<span class="num" style="color:var(--mute)">${fmt(done.reduce((s,i)=>s+i.file.size,0))} → ${fmt(b)}</span>`:'');
+  $('howto').textContent=ready?(canDir?'"폴더로 저장"을 누르고 저장할 위치를 고르면, 그 안에 「'+folder()+'」 폴더가 새로 만들어져요.':'ZIP을 받아 압축을 풀면 「'+folder()+'」 폴더가 나와요.'):'';
+}
+function dirty(){for(const it of items)if(it.st==='done'){it.st='wait';it.out=null}}
+
+// 변환
+async function decode(f){
+  if('createImageBitmap' in window){try{return await createImageBitmap(f)}catch(e){}}
+  const img=new Image();img.src=URL.createObjectURL(f);await img.decode();return img;
+}
+async function convert(it,cv,ctx){
+  const im=await decode(it.file);let w=im.width||im.naturalWidth,h=im.height||im.naturalHeight;
+  if(S.rs&&Math.max(w,h)>S.rs){const k=S.rs/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+  cv.width=w;cv.height=h;ctx.fillStyle=S.bg;ctx.fillRect(0,0,w,h);ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,w,h);
+  if(im.close)im.close();
+  const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',S.q/100));if(!b)throw new Error('변환 실패');
+  cv.width=cv.height=1;return b;
+}
+function names(){
+  const used=new Set();
+  return items.filter(i=>i.st==='done').map(it=>{let base=it.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image',n=base+'.jpg',k=2;while(used.has(n.toLowerCase()))n=`${base} (${k++}).jpg`;used.add(n.toLowerCase());return{name:n,blob:it.out}});
+}
+async function go(){
+  if(busy||!items.length)return;busy=true;dirty();items.forEach(i=>{i.st='wait';i.err=null});render();
+  const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+  for(const it of items){
+    it.st='work';const el=document.querySelector(`.it[data-id="${it.id}"]`);if(el){el.className='it work';el.querySelector('.st').textContent='변환 중'}
+    try{it.out=await convert(it,cv,ctx);it.st='done'}catch(e){it.st='err';it.err='읽을 수 없음'}
+    if(el){el.className='it '+it.st;el.querySelector('.st').textContent=stLabel(it);el.querySelector('.sz').textContent=fmt(it.file.size)+(it.out?' → '+fmt(it.out.size):'')}
+    summary();await new Promise(r=>setTimeout(r,0));
+  }
+  busy=false;render();
+  const ok=items.filter(i=>i.st==='done').length,bad=items.length-ok;
+  toast(bad?`${ok}장 변환 완료, ${bad}장은 읽지 못했어요.`:`${ok}장 모두 변환했어요. 이제 저장하세요.`);
+}
+$('go').onclick=go;$('mGo').onclick=()=>{const ready=!$('saveZip').hidden;if(ready)$('saveZip').scrollIntoView({behavior:'smooth',block:'center'});else go()};
+
+// 저장 1: 폴더 (크롬·엣지 PC)
+$('saveDir').onclick=async()=>{
+  let root;try{root=await window.showDirectoryPicker({mode:'readwrite',id:'p2j'})}catch(e){if(e.name!=='AbortError')toast('이 브라우저에서는 폴더 저장을 쓸 수 없어요. ZIP으로 받아 주세요.');return}
+  let nm=folder(),k=2;
+  while(true){try{await root.getDirectoryHandle(nm);nm=`${folder()} (${k++})`}catch(e){break}}
+  try{
+    const dir=await root.getDirectoryHandle(nm,{create:true}),list=names();let i=0;
+    for(const f of list){const fh=await dir.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f.blob);await w.close();i++;$('pb').style.width=(i/list.length*100)+'%'}
+    toast(`「${nm}」 폴더에 ${list.length}장을 저장했어요.`);$('howto').textContent=`저장 완료: 고른 위치 안의 「${nm}」 폴더`;
+  }catch(e){toast('저장하지 못했어요. 다른 위치를 고르거나 ZIP으로 받아 주세요.')}
+};
+
+// 저장 2: ZIP (압축 풀면 폴더) — 압축 없이 묶기만 해서 빠름
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+async function zip(dirName,files){
+  const enc=new TextEncoder(),parts=[],cd=[],d=new Date();
+  const dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  let off=0;
+  const entry=(nameStr,data)=>{
+    const name=enc.encode(nameStr),crc=data.length?crc32(data):0,lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);lh.setUint16(28,0,true);
+    parts.push(lh.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);
+    c.setUint32(38,nameStr.endsWith('/')?0x10:0,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,name);off+=30+name.length+data.length;
+  };
+  entry(dirName+'/',new Uint8Array(0));
+  let i=0;for(const f of files){entry(dirName+'/'+f.name,new Uint8Array(await f.blob.arrayBuffer()));$('pb').style.width=(++i/files.length*100)+'%'}
+  const cdSize=cd.reduce((s,p)=>s+p.byteLength,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length+1,true);end.setUint16(10,files.length+1,true);end.setUint32(12,cdSize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,end.buffer],{type:'application/zip'});
+}
+$('saveZip').onclick=async()=>{
+  const nm=folder(),list=names();$('saveZip').disabled=true;
+  try{const b=await zip(nm,list),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+    toast(`${nm}.zip (${fmt(b.size)})을 받았어요. 압축을 풀면 폴더가 나와요.`)}
+  catch(e){toast('ZIP을 만들지 못했어요.')}
+  $('saveZip').disabled=false;
+};
+
+// 저장 3: 휴대폰 사진 앱
+$('saveShare').onclick=async()=>{
+  const fs=names().map(f=>new File([f.blob],f.name,{type:'image/jpeg'}));
+  if(!navigator.canShare||!navigator.canShare({files:fs})){toast('이 기기에서는 한 번에 공유할 수 없어요. ZIP으로 받아 주세요.');return}
+  try{await navigator.share({files:fs});}catch(e){if(e.name!=='AbortError')toast('공유하지 못했어요. 장수가 많으면 ZIP으로 받아 주세요.')}
+};
+
+// 설정
+function ui(){
+  $('q').value=S.q;$('qv').textContent=S.q+'%';$('rs').value=String(S.rs);$('bgc').value=S.bg;
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));persist();
+}
+const changed=()=>{ui();if(items.some(i=>i.st==='done')){dirty();render();toast('설정이 바뀌어서 다시 변환해야 해요.')}};
+$('q').oninput=e=>{S.q=+e.target.value;ui()};$('q').onchange=changed;
+$('rs').onchange=e=>{S.rs=+e.target.value;changed()};
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.bg=b.dataset.c;changed()});
+$('bgc').onchange=e=>{S.bg=e.target.value;changed()};
+$('fd').oninput=summary;
+ui();render();
+}
+</script>
+</body>
+</html>

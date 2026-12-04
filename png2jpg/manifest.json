@@ -1,0 +1,16 @@
+{
+ "name": "PNG → JPG 변환",
+ "short_name": "JPG 변환",
+ "start_url": ".",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f2f4f7",
+ "theme_color": "#f2f4f7",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "256x256",
+   "type": "image/png"
+  }
+ ]
+}

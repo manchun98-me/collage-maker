@@ -62,7 +62,8 @@ button,select,input{font:inherit;color:inherit}
 <div class="app">
   <div class="top">
     <h1>부분 모자이크</h1>
-    <a href="../">콜라주 메이커 →</a>
+    <a href="../">콜라주 메이커</a>
+    <a href="../png2jpg/">PNG→JPG</a>
     <button class="btn dkonly" id="open">사진 열기</button>
     <button class="btn acc dkonly" id="save" disabled>저장</button>
   </div>
@@ -169,7 +170,7 @@ select{min-height:44px;border:1px solid var(--line);background:var(--panel);bord
 
 <script>
 {
-const VER='m-20261205-2';
+const VER='m-20261205-3';
 // 새 버전 자동 확인: 브라우저가 예전 파일을 기억하고 있으면 한 번 새로고침
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER){if(sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
