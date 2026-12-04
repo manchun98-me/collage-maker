@@ -67,7 +67,7 @@ button,select,input{font:inherit;color:inherit}
 <div class="wrap">
   <div class="top">
     <h1>파일 변환</h1>
-    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/" aria-current="page">변환</a></nav>
+    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/" aria-current="page">변환</a><a href="../scan/">스캔</a></nav>
   </div>
   <div class="modes" id="modes"><button data-m="a" aria-pressed="true">사진 · PDF 변환</button><button data-m="b" aria-pressed="false">움짤 · 동영상</button></div>
 
@@ -194,7 +194,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <input type="file" id="fileB" hidden>
 
 <script type="module">
-const VER='v-20261205-1';
+const VER='v-20261205-2';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

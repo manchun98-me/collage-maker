@@ -95,7 +95,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <div class="wrap">
 <header>
   <h1>콜라주 메이커</h1>
-  <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/" aria-current="page">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a></nav>
+  <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/" aria-current="page">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a><a href="../scan/">스캔</a></nav>
   <style>header{justify-content:flex-start}header p{margin-left:auto}.apps{display:flex;gap:4px;flex-wrap:wrap}.apps a{color:var(--mute);font-size:14px;text-decoration:none;padding:6px 10px;border-radius:999px}.apps a:hover{background:var(--soft)}.apps a[aria-current]{background:var(--ink);color:var(--panel)}@media(max-width:760px){.apps a{padding:5px 8px;font-size:13px}}</style>
   <p>사진을 한번에 넣고, 끌어서 순서와 위치를 맞추세요.</p>
 </header>
@@ -232,7 +232,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='c-20261205-5';
+const VER='c-20261205-6';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
