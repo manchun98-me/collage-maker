@@ -69,7 +69,7 @@ aside{display:grid;gap:14px}
 .seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.14);color:var(--ink)}
 .seg.cnt{grid-template-columns:repeat(6,1fr)}
 .seg.cnt button{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-size:14px;min-height:40px;padding:0}
-.cshapes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cshapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:56px;cursor:pointer;font-size:12px;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 0}.cshapes svg{width:24px;height:24px}.cshapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.cshapes button[aria-pressed=true] svg{color:var(--acc)}
+.cshapes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.cshapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:56px;cursor:pointer;font-size:12px;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 0}.cshapes svg{width:24px;height:24px}.cshapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.cshapes button[aria-pressed=true] svg{color:var(--acc)}
 .custom{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:8px}.custom input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;width:100%}
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
 .shapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.25;color:var(--mute);min-height:44px}
@@ -137,16 +137,19 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
       </div>
     </div>
     <div class="card" data-tab="frame">
-      <h2>테두리</h2>
+      <h2>테두리 · 모양</h2>
       <div class="field"><label for="gap">테두리 두께 <b class="num" id="gapv">12px</b></label><input id="gap" type="range" min="0" max="60" value="12"></div>
-      <div class="field"><label>칸 모양</label>
+      <div class="field"><label>전체 모양</label>
         <div class="cshapes" id="cshapes">
-          <button data-s="rect" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/></svg>네모</button>
-          <button data-s="circle" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor"/></svg>원</button>
-          <button data-s="heart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5C4 15 3 10.8 4 8c1-3 5.2-3.8 8-.7 2.8-3.1 7-2.3 8 .7 1 2.8 0 7-8 12.5z" fill="currentColor"/></svg>하트</button>
-          <button data-s="hex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="currentColor"/></svg>육각형</button>
-          <button data-s="arch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10z" fill="currentColor"/></svg>아치</button>
-        </div></div>
+          <button data-s="none" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>네모</button>
+          <button data-s="round" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>둥근</button>
+          <button data-s="circle" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 2v20M2 12h10" stroke="var(--panel)" stroke-width="1.6"/></svg>원</button>
+          <button data-s="heart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21C3.5 15 2.6 10.5 3.6 7.6c1.1-3.1 5.6-3.9 8.4-.6 2.8-3.3 7.3-2.5 8.4.6 1 2.9.1 7.4-8.4 13.4z" fill="currentColor"/><path d="M12 6v15M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>하트</button>
+          <button data-s="hex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z" fill="currentColor"/><path d="M12 2v20M3.3 12H12" stroke="var(--panel)" stroke-width="1.6"/></svg>육각형</button>
+          <button data-s="arch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 22V11a8 8 0 0 1 16 0v11z" fill="currentColor"/><path d="M12 3v19M4 13h8" stroke="var(--panel)" stroke-width="1.6"/></svg>아치</button>
+        </div><p class="hint" style="margin:6px 0 0;font-size:13px;color:var(--mute)">칸들은 빈틈없이 맞물린 채, 콜라주 전체 바깥선만 이 모양이 돼요.</p></div>
+      <div class="field"><label for="skx">세로선 기울이기 <b class="num" id="skxv">0</b></label><input id="skx" type="range" min="-35" max="35" value="0"></div>
+      <div class="field"><label for="sky">가로선 기울이기 <b class="num" id="skyv">0</b></label><input id="sky" type="range" min="-35" max="35" value="0"></div>
       <div class="field" id="fradius"><label for="rad">모서리 둥글기 <b class="num" id="radv">0px</b></label><input id="rad" type="range" min="0" max="60" value="0"></div>
       <div class="field"><label>테두리 색</label>
         <div class="row">
@@ -244,7 +247,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='c-20261205-7';
+const VER='c-20261205-8';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -274,9 +277,9 @@ const LAY={
 })();
 const COUNTS=[1,2,3,4,5,6,7,8,9,10,11,12];
 const firstOf=k=>Object.keys(LAY).find(id=>LAY[id].n===k);
-const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',cshape:'rect',sel:0,cells:[]};
-try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg','cshape'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
-const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg,cshape:S.cshape}))}catch(e){}};
+const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sil:'none',skx:0,sky:0,sel:0,cells:[]};
+try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg','sil','skx','sky'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
+const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg,sil:S.sil,skx:S.skx,sky:S.sky}))}catch(e){}};
 const n=()=>LAY[S.lay].n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -326,8 +329,29 @@ function handles(L,geo,W,H,g,cw){
 }
 const geoOf=()=>S.geo[S.lay]||(S.geo[S.lay]=initGeo(LAY[S.lay]));
 const gapPx=()=>Math.round(S.gap*S.W/1080);
-const rects=()=>layout(LAY[S.lay],S.W,S.H,gapPx(),geoOf());
-const curHandles=()=>handles(LAY[S.lay],geoOf(),S.W,S.H,gapPx(),cv.clientWidth||640);
+// 전체 모양(실루엣)과 선 기울기: 칸들은 그대로 빈틈없이 맞물리고, 바깥선만 모양을 따름
+const SIL_AR={circle:1,heart:1.1,hex:.866,arch:.8};
+function areaBox(){const W=S.W,H=S.H;if(!SIL_AR[S.sil])return{x:0,y:0,w:W,h:H};const ar=SIL_AR[S.sil],w=Math.min(W,H*ar),h=w/ar;return{x:(W-w)/2,y:(H-h)/2,w,h}}
+function G(){const A=areaBox(),kx=S.skx/100,ky=S.sky/100,cx=A.x+A.w/2,cy=A.y+A.h/2;
+  const Wv=A.w+Math.abs(kx)*(A.h+Math.abs(ky)*A.w),Hv=A.h+Math.abs(ky)*Wv;
+  return{A,kx,ky,Wv,Hv,ox:cx-Wv/2,oy:cy-Hv/2,map:(x,y)=>({x:x+kx*(y-cy),y:y+ky*(x-cx)})}}
+const rects=()=>{const g=G(),A=g.A;return layout(LAY[S.lay],g.Wv,g.Hv,gapPx(),geoOf()).map(r=>{
+  const P=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].map(([x,y])=>g.map(x+g.ox,y+g.oy)),xs=P.map(p=>p.x),ys=P.map(p=>p.y);
+  const x=Math.max(A.x,Math.min(...xs)),y=Math.max(A.y,Math.min(...ys)),x2=Math.min(A.x+A.w,Math.max(...xs)),y2=Math.min(A.y+A.h,Math.max(...ys));
+  return{poly:P,x,y,w:Math.max(1,x2-x),h:Math.max(1,y2-y),frame:r.frame}})};
+const curHandles=()=>{const g=G();return handles(LAY[S.lay],geoOf(),g.Wv,g.Hv,gapPx(),cv.clientWidth||640).map(h=>({...h,...g.map(h.x+g.ox,h.y+g.oy)}))};
+function silPath(c){
+  const A=areaBox(),gp=gapPx(),x=A.x+gp,y=A.y+gp,w=A.w-2*gp,h=A.h-2*gp;c.beginPath();
+  if(S.sil==='round'){const r=Math.min(w,h)*.09;c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);return}
+  if(S.sil==='circle'){c.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,Math.PI*2);return}
+  if(S.sil==='heart'){const cx=x+w/2;c.moveTo(cx,y+h);c.bezierCurveTo(x-w*.02,y+h*.62,x,y+h*.04,x+w*.27,y+h*.02);c.bezierCurveTo(x+w*.4,y,cx,y+h*.1,cx,y+h*.24);c.bezierCurveTo(cx,y+h*.1,x+w*.6,y,x+w*.73,y+h*.02);c.bezierCurveTo(x+w,y+h*.04,x+w*1.02,y+h*.62,cx,y+h);c.closePath();return}
+  if(S.sil==='hex'){[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]].forEach(([a,b],i)=>i?c.lineTo(x+w*a,y+h*b):c.moveTo(x+w*a,y+h*b));c.closePath();return}
+  if(S.sil==='arch'){const r=w/2;c.moveTo(x,y+h);c.lineTo(x,y+r);c.arc(x+w/2,y+r,r,Math.PI,0,false);c.lineTo(x+w,y+h);c.closePath();return}
+  c.rect(x,y,w,h);
+}
+function polyPath(c,P,r){c.beginPath();if(!(r>0)){P.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();return}
+  const n=P.length,s={x:(P[n-1].x+P[0].x)/2,y:(P[n-1].y+P[0].y)/2};c.moveTo(s.x,s.y);for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];c.arcTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2,r)}c.closePath()}
+const hctx=document.createElement('canvas').getContext('2d');
 function dims(cell,R){
   const iw=cell.img.naturalWidth||cell.img.width,ih=cell.img.naturalHeight||cell.img.height;
   const base=cell.fit==='contain'?Math.min(R.w/iw,R.h/ih):Math.max(R.w/iw,R.h/ih);
@@ -339,23 +363,17 @@ function fix(cell,R){
   cell.ox=clamp(cell.ox,-lx,lx);cell.oy=clamp(cell.oy,-ly,ly);
 }
 function path(c,R){
-  let{x,y,w,h}=R;c.beginPath();
-  // 하트·원·육각형은 비율을 지켜 칸 가운데에
-  const fitAR=ar=>{const nw=Math.min(w,h*ar),nh=nw/ar;x+=(w-nw)/2;y+=(h-nh)/2;w=nw;h=nh};
-  if(S.cshape==='circle'){fitAR(1);c.arc(x+w/2,y+h/2,w/2,0,Math.PI*2);return}
-  if(S.cshape==='heart')fitAR(1.08);if(S.cshape==='hex')fitAR(.866);
-  if(S.cshape==='heart'){const cx=x+w/2;c.moveTo(cx,y+h*.98);c.bezierCurveTo(x-w*.05,y+h*.6,x+w*.02,y+h*.05,x+w*.27,y+h*.05);c.bezierCurveTo(x+w*.4,y+h*.05,cx,y+h*.15,cx,y+h*.28);c.bezierCurveTo(cx,y+h*.15,x+w*.6,y+h*.05,x+w*.73,y+h*.05);c.bezierCurveTo(x+w*.98,y+h*.05,x+w*1.05,y+h*.6,cx,y+h*.98);c.closePath();return}
-  if(S.cshape==='hex'){const pts=[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]];pts.forEach(([a,b],i)=>i?c.lineTo(x+w*a,y+h*b):c.moveTo(x+w*a,y+h*b));c.closePath();return}
-  if(S.cshape==='arch'){const r=Math.min(w/2,h*.6);c.moveTo(x,y+h);c.lineTo(x,y+r);c.ellipse(x+w/2,y+r,w/2,r,0,Math.PI,0,false);c.lineTo(x+w,y+h);c.closePath();return}
-  const r=Math.min(S.rad*S.W/1080,w/2,h/2);if(r>0&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);
+  if(R.poly){let me=1e9;for(let i=0;i<4;i++){const p=R.poly[i],q=R.poly[(i+1)%4];me=Math.min(me,Math.hypot(p.x-q.x,p.y-q.y))}polyPath(c,R.poly,Math.min(S.rad*S.W/1080,me/2));return}
+  const{x,y,w,h}=R,r=Math.min(S.rad*S.W/1080,w/2,h/2);c.beginPath();if(r>0&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);
 }
 
 function paint(c,exp){
   c.save();c.fillStyle=S.bg;c.fillRect(0,0,S.W,S.H);
   const rs=rects(),k=S.W/1080;
+  c.save();silPath(c);c.clip();
   rs.forEach((R,i)=>{
     const cell=S.cells[i];
-    if(R.frame){const f=R.frame;c.fillStyle=S.bg;path(c,{x:R.x-f,y:R.y-f,w:R.w+2*f,h:R.h+2*f});c.fill()}
+    if(R.frame){c.save();c.lineWidth=R.frame*2;c.lineJoin='round';c.strokeStyle=S.bg;path(c,R);c.stroke();c.fillStyle=S.bg;c.fill();c.restore()}
     c.save();path(c,R);c.clip();
     if(cell){
       const{dw,dh}=dims(cell,R),cx=R.x+R.w/2+cell.ox,cy=R.y+R.h/2+cell.oy;
@@ -374,8 +392,9 @@ function paint(c,exp){
     }
     c.restore();
     if(!exp&&i===dropT){c.fillStyle='rgba(255,46,126,.28)';path(c,R);c.fill();c.setLineDash([18*k,12*k]);c.lineWidth=6*k;c.strokeStyle='#ff2e7e';path(c,R);c.stroke();c.setLineDash([])}
-    if(!exp&&i===S.sel){c.lineWidth=Math.max(4,6*k);c.strokeStyle='#ff2e7e';path(c,{x:R.x+c.lineWidth/2,y:R.y+c.lineWidth/2,w:R.w-c.lineWidth,h:R.h-c.lineWidth});c.stroke()}
+    if(!exp&&i===S.sel){c.save();path(c,R);c.clip();c.lineWidth=Math.max(8,12*k);c.strokeStyle='#ff2e7e';c.stroke();c.restore()}
   });
+  c.restore();
   if(!exp&&S.mode==='cell'){
     const u=S.W/(cv.clientWidth||640);
     // 칸 크기 표시
@@ -412,7 +431,7 @@ function sync(){
   document.querySelector('.stage').dataset.mode=S.mode;document.querySelectorAll('.seg.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));$('even').hidden=$('undo').hidden=S.mode!=='cell';$('undo').disabled=!S.hist.some(h=>h.lay===S.lay);
   renderPick();renderTray();
   {const v=S.W+'x'+S.H,has=[...$('size').options].some(o=>o.value===v);if(has){$('size').value=v;if(document.activeElement!==$('cw')&&document.activeElement!==$('ch'))$('customWH').hidden=true}else{$('size').value='custom';$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H}}
-  document.querySelectorAll('#cshapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.cshape));$('fradius').hidden=S.cshape!=='rect';$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
+  document.querySelectorAll('#cshapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sil));$('skx').value=S.skx;$('sky').value=S.sky;$('skxv').textContent=(S.skx>0?'+':'')+S.skx;$('skyv').textContent=(S.sky>0?'+':'')+S.sky;$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
   document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));$('bgc').value=S.bg;
   const cell=S.cells[S.sel];
   $('selno').textContent=S.sel+1;$('selname').textContent=cell?cell.name:'';
@@ -451,7 +470,7 @@ $('mSave').onclick=()=>$('save').click();
 // 캔버스 조작
 const pts=new Map();let act=null,pinch=null,mv=null;
 function toCv(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*S.W/r.width,y:(e.clientY-r.top)*S.H/r.height}}
-function hit(p){const rs=rects();for(let i=rs.length-1;i>=0;i--){const R=rs[i];if(p.x>=R.x&&p.x<=R.x+R.w&&p.y>=R.y&&p.y<=R.y+R.h)return i}return -1}
+function hit(p){silPath(hctx);if(!hctx.isPointInPath(p.x,p.y))return -1;const rs=rects();for(let i=rs.length-1;i>=0;i--){polyPath(hctx,rs[i].poly,0);if(hctx.isPointInPath(p.x,p.y))return i}return -1}
 cv.addEventListener('pointerdown',e=>{
   const p=toCv(e);
   if(S.mode==='cell'){
@@ -476,9 +495,9 @@ cv.addEventListener('pointermove',e=>{
     const p=toCv(e);
     if(hDrag&&e.pointerId===hDrag.id){
       const geo=geoOf();
-      if(hDrag.kind==='c'){geo.sz=clamp(Math.max(Math.abs(p.x-S.W/2)*2/S.W,Math.abs(p.y-S.H/2)*2/S.H),.2,.8)}
+      if(hDrag.kind==='c'){const A=areaBox();geo.sz=clamp(Math.max(Math.abs(p.x-A.x-A.w/2)*2/A.w,Math.abs(p.y-A.y-A.h/2)*2/A.h),.2,.8)}
       else{
-        const X=hDrag.ax==='x',T=(X?S.W:S.H)-gapPx(),[p0,p1]=X?['x0','x1']:['y0','y1'];
+        const X=hDrag.ax==='x',T=(X?G().Wv:G().Hv)-gapPx(),[p0,p1]=X?['x0','x1']:['y0','y1'];
         let lo=0,hi=1;for(const e of hDrag.es){const c=geo.cells[e.i];if(e.s)lo=Math.max(lo,c[p0]+MIN);else hi=Math.min(hi,c[p1]-MIN)}
         const nv=clamp(hDrag.v0+((X?p.x-hDrag.p0.x:p.y-hDrag.p0.y)/T),lo,hi);
         for(const e of hDrag.es)geo.cells[e.i][e.s?p1:p0]=nv;hDrag.v=nv;
@@ -629,7 +648,9 @@ $('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lay=b.
 function setSize(w,h){w=clamp(Math.round(w)||1080,100,6000);h=clamp(Math.round(h)||1080,100,6000);const f=w/S.W;S.cells.forEach(c=>{if(c){c.ox*=f;c.oy*=f}});S.W=w;S.H=h;refit();sync()}
 $('size').onchange=e=>{if(e.target.value==='custom'){$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H;$('cw').focus();return}$('customWH').hidden=true;const[w,h]=e.target.value.split('x').map(Number);setSize(w,h)};
 $('cw').onchange=$('ch').onchange=()=>setSize(+$('cw').value,+$('ch').value);
-$('cshapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cshape=b.dataset.s;sync()};
+$('cshapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sil=b.dataset.s;refit();sync()};
+$('skx').oninput=e=>{S.skx=+e.target.value;refit();sync()};$('sky').oninput=e=>{S.sky=+e.target.value;refit();sync()};
+$('skx').ondblclick=()=>{S.skx=0;refit();sync()};$('sky').ondblclick=()=>{S.sky=0;refit();sync()};
 $('gap').oninput=e=>{S.gap=+e.target.value;refit();sync()};
 $('rad').oninput=e=>{S.rad=+e.target.value;sync()};
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.bg=b.dataset.c;sync()});
