@@ -100,8 +100,10 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <div class="main">
   <div class="left">
     <section class="stage">
+      <div class="modebar"><div class="seg mode" role="group" aria-label="조작 모드"><button data-m="photo" aria-pressed="true">사진 조정</button><button data-m="cell" aria-pressed="false">칸 크기 조절</button></div><button class="btn sm" id="even" hidden>균등하게</button></div>
       <canvas id="cv" width="1080" height="1080" aria-label="콜라주 캔버스"></canvas>
       <p class="hint dk">칸 안에서 끌기: 위치 · 칸 밖으로 끌어 다른 칸에 놓기: 자리 바꾸기 · 휠: 확대 · 방향키: 미세 이동</p>
+      <p class="hint cm">분홍 손잡이를 끌어 칸 크기를 바꾸세요 · 사진은 움직이지 않아요</p>
       <p class="hint mb">끌기: 위치 · 두 손가락: 확대 · 다른 칸으로 끌기: 자리 바꾸기</p>
     </section>
     <div class="card trayw">
@@ -181,6 +183,11 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <style>
 .left{display:grid;gap:14px}
+.modebar{display:flex;gap:8px;align-items:center;width:100%;max-width:640px;margin-bottom:12px}
+.seg.mode{flex:1;background:var(--panel);border:1px solid var(--line)}
+.seg.mode button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.stage[data-mode=cell] #cv{outline:3px solid var(--acc);outline-offset:4px}
+.hint.cm{display:none}.stage[data-mode=cell] .hint{display:none}.stage[data-mode=cell] .hint.cm{display:block}
 .trayw{max-width:none;margin:0}
 .ti{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
 .ghost{position:fixed;z-index:20;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(1.08);opacity:.95}
@@ -192,7 +199,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
   .main{gap:12px}.left{display:contents}
   .stage{position:sticky;top:0;z-index:4;margin:0 -12px;border-radius:0;padding:10px 12px 8px;padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}
   #cv{width:auto;height:auto;max-width:100%;max-height:46svh}
-  .dk{display:none}.mb{display:block}.hint{margin-top:8px;font-size:12px}
+  .dk{display:none}.mb{display:block}.modebar{margin-bottom:8px}.seg.mode button{min-height:40px}.hint{margin-top:8px;font-size:12px}
   .trayw{padding:12px}
   .tray{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:72px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:none}
   .tray::-webkit-scrollbar{display:none}
@@ -234,27 +241,42 @@ const LAY={
   '5c':{n:5,pin:1,t:'가운데 + 4칸 감싸기'},'5d':{n:5,over:1,t:'가운데 겹치기'},
   '6v':{n:6,rows:[6],t:'세로 분할'},'6h':{n:6,cols:[6],t:'가로 분할'},'6a':{n:6,rows:[3,3],t:'위3 · 아래3'},'6b':{n:6,cols:[3,3],t:'왼쪽3 · 오른쪽3'}
 };
-const S={lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sel:0,cells:[]};
+const S={mode:'photo',wt:{},lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sel:0,cells:[]};
 try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
 const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg}))}catch(e){}};
 const n=()=>LAY[S.lay].n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-function layout(L,W,H,g){
-  const out=[];
-  if(L.rows){const R=L.rows.length,ch=(H-g*(R+1))/R;L.rows.forEach((m,r)=>{const cw=(W-g*(m+1))/m;for(let c=0;c<m;c++)out.push({x:g+c*(cw+g),y:g+r*(ch+g),w:cw,h:ch})})}
-  else if(L.cols){const C=L.cols.length,cw=(W-g*(C+1))/C;L.cols.forEach((m,c)=>{const ch=(H-g*(m+1))/m;for(let r=0;r<m;r++)out.push({x:g+c*(cw+g),y:g+r*(ch+g),w:cw,h:ch})})}
-  else if(L.pin){
-    const u=(W-g*4)/3,v=(H-g*4)/3,X=i=>g+i*(u+g),Y=i=>g+i*(v+g),sp=(a,s)=>a*s+(a-1)*g;
-    out.push({x:X(0),y:Y(0),w:sp(2,u),h:v},{x:X(2),y:Y(0),w:u,h:sp(2,v)},{x:X(1),y:Y(2),w:sp(2,u),h:v},{x:X(0),y:Y(1),w:u,h:sp(2,v)},{x:X(1),y:Y(1),w:u,h:v});
+const ones=k=>Array(k).fill(1);
+function initWt(L){if(L.rows)return{a:ones(L.rows.length),b:L.rows.map(ones)};if(L.cols)return{a:ones(L.cols.length),b:L.cols.map(ones)};if(L.pin)return{a:ones(3),b:ones(3)};return{a:[1,1],b:[1,1],sz:.44}}
+function split(T,g,w){const av=T-g*(w.length+1),s=w.reduce((x,y)=>x+y,0);let p=g;return w.map(x=>{const len=av*x/s,o={p,len,e:p+len};p+=len+g;return o})}
+function layout(L,W,H,g,wt){
+  wt=wt||initWt(L);const out=[],hs=[];out.hs=hs;
+  if(L.rows){
+    const Y=split(H,g,wt.a),avY=H-g*(Y.length+1);
+    Y.forEach((y,r)=>{const X=split(W,g,wt.b[r]),avX=W-g*(X.length+1);
+      X.forEach((x,c)=>{out.push({x:x.p,y:y.p,w:x.len,h:y.len});if(c<X.length-1)hs.push({x:x.e+g/2,y:y.p+y.len/2,ax:'x',arr:wt.b[r],i:c,av:avX})});
+      if(r<Y.length-1)hs.push({x:W/2,y:y.e+g/2,ax:'y',arr:wt.a,i:r,av:avY})});
+  }else if(L.cols){
+    const X=split(W,g,wt.a),avX=W-g*(X.length+1);
+    X.forEach((x,c)=>{const Y=split(H,g,wt.b[c]),avY=H-g*(Y.length+1);
+      Y.forEach((y,r)=>{out.push({x:x.p,y:y.p,w:x.len,h:y.len});if(r<Y.length-1)hs.push({x:x.p+x.len/2,y:y.e+g/2,ax:'y',arr:wt.b[c],i:r,av:avY})});
+      if(c<X.length-1)hs.push({x:x.e+g/2,y:H/2,ax:'x',arr:wt.a,i:c,av:avX})});
+  }else if(L.pin){
+    const X=split(W,g,wt.a),Y=split(H,g,wt.b),avX=W-4*g,avY=H-4*g;
+    out.push({x:X[0].p,y:Y[0].p,w:X[1].e-X[0].p,h:Y[0].len},{x:X[2].p,y:Y[0].p,w:X[2].len,h:Y[1].e-Y[0].p},{x:X[1].p,y:Y[2].p,w:X[2].e-X[1].p,h:Y[2].len},{x:X[0].p,y:Y[1].p,w:X[0].len,h:Y[2].e-Y[1].p},{x:X[1].p,y:Y[1].p,w:X[1].len,h:Y[1].len});
+    const my=Y[1].p+Y[1].len/2,mx=X[1].p+X[1].len/2;
+    hs.push({x:X[0].e+g/2,y:my,ax:'x',arr:wt.a,i:0,av:avX},{x:X[1].e+g/2,y:my,ax:'x',arr:wt.a,i:1,av:avX},{x:mx,y:Y[0].e+g/2,ax:'y',arr:wt.b,i:0,av:avY},{x:mx,y:Y[1].e+g/2,ax:'y',arr:wt.b,i:1,av:avY});
   }else if(L.over){
-    const cw=(W-g*3)/2,ch=(H-g*3)/2;
-    for(let r=0;r<2;r++)for(let c=0;c<2;c++)out.push({x:g+c*(cw+g),y:g+r*(ch+g),w:cw,h:ch});
-    const w=W*.44,h=H*.44;out.push({x:(W-w)/2,y:(H-h)/2,w,h,frame:Math.max(g,W/180)});
+    const X=split(W,g,wt.a),Y=split(H,g,wt.b);
+    for(const y of Y)for(const x of X)out.push({x:x.p,y:y.p,w:x.len,h:y.len});
+    const w=W*wt.sz,h=H*wt.sz,cx=(W-w)/2,cy=(H-h)/2;out.push({x:cx,y:cy,w,h,frame:Math.max(g,W/180)});
+    hs.push({x:X[0].e+g/2,y:cy/2,ax:'x',arr:wt.a,i:0,av:W-3*g},{x:cx/2,y:Y[0].e+g/2,ax:'y',arr:wt.b,i:0,av:H-3*g},{x:cx+w,y:cy+h,ax:'c',wt});
   }
   return out;
 }
-const rects=()=>layout(LAY[S.lay],S.W,S.H,Math.round(S.gap*S.W/1080));
+const wtOf=()=>S.wt[S.lay]||(S.wt[S.lay]=initWt(LAY[S.lay]));
+const rects=()=>layout(LAY[S.lay],S.W,S.H,Math.round(S.gap*S.W/1080),wtOf());
 function dims(cell,R){
   const iw=cell.img.naturalWidth||cell.img.width,ih=cell.img.naturalHeight||cell.img.height;
   const base=cell.fit==='contain'?Math.min(R.w/iw,R.h/ih):Math.max(R.w/iw,R.h/ih);
@@ -292,9 +314,20 @@ function paint(c,exp){
     if(!exp&&i===dropT){c.fillStyle='rgba(255,46,126,.28)';path(c,R);c.fill();c.setLineDash([18*k,12*k]);c.lineWidth=6*k;c.strokeStyle='#ff2e7e';path(c,R);c.stroke();c.setLineDash([])}
     if(!exp&&i===S.sel){c.lineWidth=Math.max(4,6*k);c.strokeStyle='#ff2e7e';path(c,{x:R.x+c.lineWidth/2,y:R.y+c.lineWidth/2,w:R.w-c.lineWidth,h:R.h-c.lineWidth});c.stroke()}
   });
+  if(!exp&&S.mode==='cell')rs.hs.forEach((h,j)=>{
+    const r=15*S.W/(cv.clientWidth||640),on=hDrag&&hDrag.j===j;
+    c.save();c.translate(h.x,h.y);
+    c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=10*k;
+    c.fillStyle=on?'#14161a':'#ff2e7e';c.beginPath();c.arc(0,0,r,0,7);c.fill();
+    c.shadowColor='transparent';c.lineWidth=4*k;c.strokeStyle='#fff';c.stroke();
+    c.fillStyle='#fff';const t=r*.42,q=r*.62;
+    const tri=(ang)=>{c.save();c.rotate(ang);c.beginPath();c.moveTo(q,0);c.lineTo(q-t,-t*.8);c.lineTo(q-t,t*.8);c.closePath();c.fill();c.restore()};
+    if(h.ax==='x'){tri(0);tri(Math.PI)}else if(h.ax==='y'){tri(Math.PI/2);tri(-Math.PI/2)}else{tri(Math.PI/4);tri(-3*Math.PI/4)}
+    c.restore();
+  });
   c.restore();
 }
-let dropT=-1,uid=0;
+let hDrag=null,dropT=-1,uid=0;
 const mk=(img,name,thumb)=>({id:++uid,img,name,thumb,zoom:1,ox:0,oy:0,flip:false,fit:'cover'});
 function norm(){const a=S.cells.slice(0,n());while(a.length<n())a.push(null);S.cells=a.concat(S.cells.slice(n()).filter(Boolean))}
 let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(ctx,false)})};
@@ -302,6 +335,7 @@ let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint(ctx
 function sync(){
   if(cv.width!==S.W)cv.width=S.W;if(cv.height!==S.H)cv.height=S.H;
   norm();if(S.sel>=n())S.sel=0;
+  document.querySelector('.stage').dataset.mode=S.mode;document.querySelectorAll('.seg.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));$('even').hidden=S.mode!=='cell';
   renderPick();renderTray();
   $('size').value=S.W+'x'+S.H;$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
   document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));$('bgc').value=S.bg;
@@ -332,6 +366,8 @@ async function put(files,start){
 let toastT=0;const status=t=>{$('status').textContent=t;const o=$('toast');if(!t){o.classList.remove('on');return}o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2600)};
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 function setTab(t){$('aside').dataset.tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+document.querySelector('.seg.mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;hDrag=null;cv.style.cursor='';status(S.mode==='cell'?'칸 크기 조절 모드: 분홍 손잡이를 끌어 보세요.':'');sync()};
+$('even').onclick=()=>{S.wt[S.lay]=initWt(LAY[S.lay]);refit();sync()};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
 $('mAdd').onclick=()=>$('fm').click();
 $('mSave').onclick=()=>$('save').click();
@@ -341,7 +377,14 @@ const pts=new Map();let act=null,pinch=null,mv=null;
 function toCv(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*S.W/r.width,y:(e.clientY-r.top)*S.H/r.height}}
 function hit(p){const rs=rects();for(let i=rs.length-1;i>=0;i--){const R=rs[i];if(p.x>=R.x&&p.x<=R.x+R.w&&p.y>=R.y&&p.y<=R.y+R.h)return i}return -1}
 cv.addEventListener('pointerdown',e=>{
-  const p=toCv(e);pts.set(e.pointerId,p);
+  const p=toCv(e);
+  if(S.mode==='cell'){
+    const hs=rects().hs,rad=34*S.W/cv.getBoundingClientRect().width*(e.pointerType==='mouse'?.8:1.2);
+    let best=-1,bd=1e9;hs.forEach((h,j)=>{const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<bd){bd=d;best=j}});
+    if(best>=0&&bd<rad){const h=hs[best];hDrag={j:best,p0:p,a0:h.arr?h.arr[h.i]:0,b0:h.arr?h.arr[h.i+1]:0,id:e.pointerId};cv.setPointerCapture(e.pointerId);draw();return}
+    const i=hit(p);if(i>=0){S.sel=i;sync()}return;
+  }
+  pts.set(e.pointerId,p);
   if(pts.size===2&&act!=null&&S.cells[act]){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:S.cells[act].zoom};return}
   const i=hit(p);if(i<0)return;
   S.sel=i;sync();
@@ -349,6 +392,18 @@ cv.addEventListener('pointerdown',e=>{
   act=i;mv={ox:S.cells[i].ox,oy:S.cells[i].oy,out:false,d:0,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';
 });
 cv.addEventListener('pointermove',e=>{
+  if(S.mode==='cell'){
+    const p=toCv(e);
+    if(hDrag&&e.pointerId===hDrag.id){
+      const h=rects().hs[hDrag.j];if(!h)return;
+      if(h.ax==='c'){h.wt.sz=clamp(Math.max(Math.abs(p.x-S.W/2)*2/S.W,Math.abs(p.y-S.H/2)*2/S.H),.2,.8)}
+      else{const d=h.ax==='x'?p.x-hDrag.p0.x:p.y-hDrag.p0.y,sum=h.arr.reduce((x,y)=>x+y,0),pair=hDrag.a0+hDrag.b0,mn=sum*.08;
+        const a=clamp(hDrag.a0+d/h.av*sum,mn,pair-mn);h.arr[h.i]=a;h.arr[h.i+1]=pair-a}
+      refit();draw();return;
+    }
+    if(e.pointerType==='mouse'){const hs=rects().hs,rad=28*S.W/cv.getBoundingClientRect().width;const h=hs.find(h=>Math.hypot(h.x-p.x,h.y-p.y)<rad);cv.style.cursor=h?(h.ax==='x'?'col-resize':h.ax==='y'?'row-resize':'nwse-resize'):''}
+    return;
+  }
   if(!pts.has(e.pointerId))return;
   const p=toCv(e),q=pts.get(e.pointerId);pts.set(e.pointerId,p);
   if(act==null||!S.cells[act])return;
@@ -360,6 +415,7 @@ cv.addEventListener('pointermove',e=>{
   cell.ox+=p.x-q.x;cell.oy+=p.y-q.y;fix(cell,R);draw();
 });
 const up=e=>{
+  if(hDrag&&e.pointerId===hDrag.id){hDrag=null;cv.style.cursor='';sync();return}
   pts.delete(e.pointerId);if(pts.size<2)pinch=null;
   if(!pts.size){
     if(mv&&mv.out&&dropT>=0&&act!=null&&dropT!==act){[S.cells[act],S.cells[dropT]]=[S.cells[dropT],S.cells[act]];S.sel=dropT;refit();status('자리를 바꿨어요.')}
@@ -370,6 +426,7 @@ const up=e=>{
 cv.addEventListener('click',e=>{const i=hit(toCv(e));if(i>=0&&!S.cells[i]){pick=i;$('f1').click()}});
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{
+  if(S.mode==='cell')return;
   const p=toCv(e),i=hit(p);if(i<0||!S.cells[i])return;e.preventDefault();
   S.sel=i;const cell=S.cells[i],R=rects()[i],old=cell.zoom;
   cell.zoom=clamp(old*Math.exp(-e.deltaY*.0015),.2,6);const r=cell.zoom/old;
@@ -475,7 +532,7 @@ $('shuffle').onclick=()=>{const a=S.cells.filter(Boolean);for(let i=a.length-1;i
 const lastShape={};
 function icon(L){
   const w=44,h=Math.round(44*S.H/S.W);
-  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">`+layout(L,w,h,2.5).map(r=>`<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="1"${r.frame?' style="opacity:1;stroke:var(--panel);stroke-width:2"':''}/>`).join('')+'</svg>';
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">`+layout(L,w,h,2.5,null).map(r=>`<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="1"${r.frame?' style="opacity:1;stroke:var(--panel);stroke-width:2"':''}/>`).join('')+'</svg>';
 }
 let pickKey='';
 function renderPick(){
@@ -501,7 +558,7 @@ $('del').onclick=()=>{S.cells[S.sel]=null;sync()};
 $('clear').onclick=()=>{S.cells=[];S.sel=0;status('');sync()};
 
 document.addEventListener('keydown',e=>{
-  if(e.target.closest('input,select,textarea'))return;const c=cur();if(!c)return;
+  if(e.target.closest('input,select,textarea')||S.mode==='cell')return;const c=cur();if(!c)return;
   const R=rects()[S.sel],st=e.shiftKey?40:8,m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
   if(m){e.preventDefault();c.ox+=m[0];c.oy+=m[1];fix(c,R);sync()}
   else if(e.key==='+'||e.key==='='){c.zoom=clamp(c.zoom*1.08,.2,6);fix(c,R);sync()}
