@@ -24,6 +24,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .num{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -66,8 +67,10 @@ aside{display:grid;gap:14px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:4px;gap:4px;width:100%}
 .seg button{border:0;background:transparent;border-radius:7px;min-height:44px;cursor:pointer;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px}
 .seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.14);color:var(--ink)}
-.seg.cnt{grid-template-columns:repeat(5,1fr)}
-.seg.cnt button{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-size:15px}
+.seg.cnt{grid-template-columns:repeat(6,1fr)}
+.seg.cnt button{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-size:14px;min-height:40px;padding:0}
+.cshapes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cshapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:56px;cursor:pointer;font-size:12px;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 0}.cshapes svg{width:24px;height:24px}.cshapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.cshapes button[aria-pressed=true] svg{color:var(--acc)}
+.custom{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:8px}.custom input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;width:100%}
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
 .shapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.25;color:var(--mute);min-height:44px}
 .shapes button svg{width:44px;height:auto;display:block}
@@ -95,7 +98,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <div class="wrap">
 <header>
   <h1>콜라주 메이커</h1>
-  <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/" aria-current="page">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a><a href="../scan/">스캔</a></nav>
+  <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a><a href="../scan/">스캔</a><a href="../collage/" aria-current="page">콜라주</a></nav>
   <style>header{justify-content:flex-start}header p{margin-left:auto}.apps{display:flex;gap:4px;flex-wrap:wrap}.apps a{color:var(--mute);font-size:14px;text-decoration:none;padding:6px 10px;border-radius:999px}.apps a:hover{background:var(--soft)}.apps a[aria-current]{background:var(--ink);color:var(--panel)}@media(max-width:760px){.apps a{padding:5px 8px;font-size:13px}}</style>
   <p>사진을 한번에 넣고, 끌어서 순서와 위치를 맞추세요.</p>
 </header>
@@ -125,17 +128,26 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
       <div class="shapes" role="group" aria-label="분할 모양" id="shapes"></div>
       <div class="field"><label for="size">캔버스 크기</label>
         <select id="size">
-          <option value="1080x1080">1080 × 1080 (정사각)</option>
-          <option value="2160x2160">2160 × 2160 (고화질 정사각)</option>
-          <option value="1080x1350">1080 × 1350 (세로 4:5)</option>
-          <option value="1920x1080">1920 × 1080 (가로 16:9)</option>
+          <optgroup label="정사각"><option value="1080x1080">1:1 · 1080 × 1080</option><option value="2160x2160">1:1 · 2160 × 2160 (고화질)</option></optgroup>
+          <optgroup label="세로"><option value="1080x1350">4:5 · 1080 × 1350 (인스타 세로)</option><option value="1080x1440">3:4 · 1080 × 1440</option><option value="1080x1620">2:3 · 1080 × 1620</option><option value="1080x1920">9:16 · 1080 × 1920 (스토리·배경화면)</option><option value="2480x3508">A4 세로 · 2480 × 3508 (인쇄)</option></optgroup>
+          <optgroup label="가로"><option value="1920x1080">16:9 · 1920 × 1080</option><option value="1620x1080">3:2 · 1620 × 1080</option><option value="1440x1080">4:3 · 1440 × 1080</option><option value="1500x500">3:1 · 1500 × 500 (배너)</option></optgroup>
+          <option value="custom">직접 입력…</option>
         </select>
+        <div class="custom" id="customWH" hidden><input type="number" id="cw" min="100" max="6000" inputmode="numeric" aria-label="가로"><span>×</span><input type="number" id="ch" min="100" max="6000" inputmode="numeric" aria-label="세로"></div>
       </div>
     </div>
     <div class="card" data-tab="frame">
       <h2>테두리</h2>
       <div class="field"><label for="gap">테두리 두께 <b class="num" id="gapv">12px</b></label><input id="gap" type="range" min="0" max="60" value="12"></div>
-      <div class="field"><label for="rad">모서리 둥글기 <b class="num" id="radv">0px</b></label><input id="rad" type="range" min="0" max="60" value="0"></div>
+      <div class="field"><label>칸 모양</label>
+        <div class="cshapes" id="cshapes">
+          <button data-s="rect" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/></svg>네모</button>
+          <button data-s="circle" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor"/></svg>원</button>
+          <button data-s="heart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5C4 15 3 10.8 4 8c1-3 5.2-3.8 8-.7 2.8-3.1 7-2.3 8 .7 1 2.8 0 7-8 12.5z" fill="currentColor"/></svg>하트</button>
+          <button data-s="hex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="currentColor"/></svg>육각형</button>
+          <button data-s="arch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 21V11a7 7 0 0 1 14 0v10z" fill="currentColor"/></svg>아치</button>
+        </div></div>
+      <div class="field" id="fradius"><label for="rad">모서리 둥글기 <b class="num" id="radv">0px</b></label><input id="rad" type="range" min="0" max="60" value="0"></div>
       <div class="field"><label>테두리 색</label>
         <div class="row">
           <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="흰색" aria-pressed="true"></button>
@@ -232,7 +244,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='c-20261205-6';
+const VER='c-20261205-7';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -245,9 +257,26 @@ const LAY={
   '5c':{n:5,pin:1,t:'가운데 + 4칸 감싸기'},'5d':{n:5,over:1,t:'가운데 겹치기'},
   '6v':{n:6,rows:[6],t:'세로 분할'},'6h':{n:6,cols:[6],t:'가로 분할'},'6a':{n:6,rows:[3,3],t:'위3 · 아래3'},'6b':{n:6,cols:[3,3],t:'왼쪽3 · 오른쪽3'}
 };
-const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sel:0,cells:[]};
-try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
-const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg}))}catch(e){}};
+// 칸 수 1~12: 줄·열 조합으로 모양을 더 만들어 붙임 (기존 모양은 그대로 맨 앞)
+(()=>{
+  const has=L=>Object.values(LAY).some(x=>x.n===L.n&&JSON.stringify(x.rows||null)===JSON.stringify(L.rows||null)&&JSON.stringify(x.cols||null)===JSON.stringify(L.cols||null)&&!x.pin&&!x.over);
+  const comps=(n,r,mx)=>{const out=[];const go=(left,acc)=>{if(acc.length===r){if(!left)out.push(acc);return}for(let k=1;k<=Math.min(mx,left);k++)go(left-k,[...acc,k])};go(n,[]);return out};
+  const varc=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return a.reduce((x,y)=>x+(y-m)**2,0)};
+  const tR=a=>a.length===2?`위${a[0]} · 아래${a[1]}`:`${a.join(' · ')} (${a.length}줄)`,tC=a=>a.length===2?`왼쪽${a[0]} · 오른쪽${a[1]}`:`${a.join(' · ')} (${a.length}열)`;
+  LAY['1']={n:1,rows:[1],t:'한 장 꽉 차게'};
+  for(let n=2;n<=12;n++){
+    if(n>6&&n<=8){LAY[n+'v']={n,rows:[n],t:'세로 분할'};LAY[n+'h']={n,cols:[n],t:'가로 분할'}}
+    let rs=[];for(let r=2;r<=4;r++)rs.push(...comps(n,r,Math.min(5,n-1)));
+    rs=rs.filter(a=>a.some(x=>x>1)&&Math.max(...a)<=Math.max(4,Math.ceil(n/2))&&varc(a)<=2.5).sort((a,b)=>varc(a)-varc(b)||a.length-b.length);
+    let added=0;for(const a of rs){const L={n,rows:a,t:tR(a)};if(has(L))continue;LAY['r'+a.join('-')]=L;if(++added>=(n<=6?4:6))break}
+    added=0;for(const a of rs.filter(a=>a.length<=4&&(n>=6||varc(a)>0||a.length===2))){const L={n,cols:a,t:tC(a)};if(has(L))continue;LAY['c'+a.join('-')]=L;if(++added>=(n<=6?2:4))break}
+  }
+})();
+const COUNTS=[1,2,3,4,5,6,7,8,9,10,11,12];
+const firstOf=k=>Object.keys(LAY).find(id=>LAY[id].n===k);
+const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',cshape:'rect',sel:0,cells:[]};
+try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg','cshape'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
+const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg,cshape:S.cshape}))}catch(e){}};
 const n=()=>LAY[S.lay].n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -309,7 +338,17 @@ function fix(cell,R){
   const lx=Math.abs(dw-R.w)/2,ly=Math.abs(dh-R.h)/2;
   cell.ox=clamp(cell.ox,-lx,lx);cell.oy=clamp(cell.oy,-ly,ly);
 }
-function path(c,R){const r=Math.min(S.rad*S.W/1080,R.w/2,R.h/2);c.beginPath();if(r>0&&c.roundRect)c.roundRect(R.x,R.y,R.w,R.h,r);else c.rect(R.x,R.y,R.w,R.h)}
+function path(c,R){
+  let{x,y,w,h}=R;c.beginPath();
+  // 하트·원·육각형은 비율을 지켜 칸 가운데에
+  const fitAR=ar=>{const nw=Math.min(w,h*ar),nh=nw/ar;x+=(w-nw)/2;y+=(h-nh)/2;w=nw;h=nh};
+  if(S.cshape==='circle'){fitAR(1);c.arc(x+w/2,y+h/2,w/2,0,Math.PI*2);return}
+  if(S.cshape==='heart')fitAR(1.08);if(S.cshape==='hex')fitAR(.866);
+  if(S.cshape==='heart'){const cx=x+w/2;c.moveTo(cx,y+h*.98);c.bezierCurveTo(x-w*.05,y+h*.6,x+w*.02,y+h*.05,x+w*.27,y+h*.05);c.bezierCurveTo(x+w*.4,y+h*.05,cx,y+h*.15,cx,y+h*.28);c.bezierCurveTo(cx,y+h*.15,x+w*.6,y+h*.05,x+w*.73,y+h*.05);c.bezierCurveTo(x+w*.98,y+h*.05,x+w*1.05,y+h*.6,cx,y+h*.98);c.closePath();return}
+  if(S.cshape==='hex'){const pts=[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]];pts.forEach(([a,b],i)=>i?c.lineTo(x+w*a,y+h*b):c.moveTo(x+w*a,y+h*b));c.closePath();return}
+  if(S.cshape==='arch'){const r=Math.min(w/2,h*.6);c.moveTo(x,y+h);c.lineTo(x,y+r);c.ellipse(x+w/2,y+r,w/2,r,0,Math.PI,0,false);c.lineTo(x+w,y+h);c.closePath();return}
+  const r=Math.min(S.rad*S.W/1080,w/2,h/2);if(r>0&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);
+}
 
 function paint(c,exp){
   c.save();c.fillStyle=S.bg;c.fillRect(0,0,S.W,S.H);
@@ -372,7 +411,8 @@ function sync(){
   norm();if(S.sel>=n())S.sel=0;
   document.querySelector('.stage').dataset.mode=S.mode;document.querySelectorAll('.seg.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));$('even').hidden=$('undo').hidden=S.mode!=='cell';$('undo').disabled=!S.hist.some(h=>h.lay===S.lay);
   renderPick();renderTray();
-  $('size').value=S.W+'x'+S.H;$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
+  {const v=S.W+'x'+S.H,has=[...$('size').options].some(o=>o.value===v);if(has){$('size').value=v;if(document.activeElement!==$('cw')&&document.activeElement!==$('ch'))$('customWH').hidden=true}else{$('size').value='custom';$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H}}
+  document.querySelectorAll('#cshapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.cshape));$('fradius').hidden=S.cshape!=='rect';$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
   document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));$('bgc').value=S.bg;
   const cell=S.cells[S.sel];
   $('selno').textContent=S.sel+1;$('selname').textContent=cell?cell.name:'';
@@ -581,12 +621,15 @@ function icon(L){
 let pickKey='';
 function renderPick(){
   const cur=n(),key=S.lay+S.W+'x'+S.H;if(key===pickKey)return;pickKey=key;
-  $('cnt').innerHTML=[2,3,4,5,6].map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">${k}분할</button>`).join('');
+  $('cnt').innerHTML=COUNTS.map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">${k===1?'1장':k+'칸'}</button>`).join('');
   $('shapes').innerHTML=Object.entries(LAY).filter(([,L])=>L.n===cur).map(([id,L])=>`<button data-id="${id}" aria-pressed="${id===S.lay}">${icon(L)}<span>${L.t}</span></button>`).join('');
 }
-$('cnt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;lastShape[n()]=S.lay;S.lay=lastShape[k]||k+'v';refit();sync()};
+$('cnt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;lastShape[n()]=S.lay;S.lay=lastShape[k]||firstOf(k);refit();sync()};
 $('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lay=b.dataset.id;refit();sync()};
-$('size').onchange=e=>{const[w,h]=e.target.value.split('x').map(Number);const f=w/S.W;S.cells.forEach(c=>{if(c){c.ox*=f;c.oy*=f}});S.W=w;S.H=h;refit();sync()};
+function setSize(w,h){w=clamp(Math.round(w)||1080,100,6000);h=clamp(Math.round(h)||1080,100,6000);const f=w/S.W;S.cells.forEach(c=>{if(c){c.ox*=f;c.oy*=f}});S.W=w;S.H=h;refit();sync()}
+$('size').onchange=e=>{if(e.target.value==='custom'){$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H;$('cw').focus();return}$('customWH').hidden=true;const[w,h]=e.target.value.split('x').map(Number);setSize(w,h)};
+$('cw').onchange=$('ch').onchange=()=>setSize(+$('cw').value,+$('ch').value);
+$('cshapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cshape=b.dataset.s;sync()};
 $('gap').oninput=e=>{S.gap=+e.target.value;refit();sync()};
 $('rad').oninput=e=>{S.rad=+e.target.value;sync()};
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.bg=b.dataset.c;sync()});

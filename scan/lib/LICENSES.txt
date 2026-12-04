@@ -1,0 +1,1 @@
+opencv.js (OpenCV 4.x JS build via @techstark/opencv-js 5.0.0-release.1) - Apache-2.0 - https://opencv.org

@@ -63,7 +63,7 @@ button,select,input{font:inherit;color:inherit}
 <div class="wrap">
   <div class="top">
     <h1>스캔 · 이어붙이기</h1>
-    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a><a href="../scan/" aria-current="page">스캔</a></nav>
+    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../edit/">사진 수정</a><a href="../convert/">변환</a><a href="../scan/" aria-current="page">스캔</a><a href="../collage/">콜라주</a></nav>
   </div>
   <div class="modes" id="modes"><button data-m="scan" aria-pressed="true">문서 스캔</button><button data-m="stitch" aria-pressed="false">이어붙이기</button></div>
 
@@ -180,7 +180,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);background:var(--
 
 <script>
 {
-const VER='s-20261205-1';
+const VER='s-20261205-2';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -266,6 +266,58 @@ function detectQuad(c){
   const Q=[tl,tr,br,bl].map(([x,y])=>({x:x/k,y:y/k})),cx=Q.reduce((a,q)=>a+q.x,0)/4,cy=Q.reduce((a,q)=>a+q.y,0)/4;
   return Q.map(q=>({x:q.x+(cx-q.x)*.012,y:q.y+(cy-q.y)*.012}));// 가장자리 책상이 묻지 않게 살짝 안쪽으로
 }
+// OpenCV로 종이 테두리 찾기 (문서 스캐너 앱들이 쓰는 방식: 경계선 → 윤곽 → 네 꼭짓점)
+let cvP=null;
+function loadCV(){if(cvP)return cvP;cvP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/opencv.js';s.async=true;
+  s.onload=async()=>{try{let c=window.cv;if(c&&typeof c.then==='function')c=await c;if(c&&!c.Mat)await new Promise(r=>{c.onRuntimeInitialized=r});res(c)}catch(e){rej(e)}};s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+  cvP.catch(()=>{cvP=null});return cvP}
+function orderQuad(P){const s=P.map(p=>p.x+p.y),d=P.map(p=>p.x-p.y);return[P[s.indexOf(Math.min(...s))],P[d.indexOf(Math.max(...d))],P[s.indexOf(Math.max(...s))],P[d.indexOf(Math.min(...d))]]}
+function quadScore(q,W,H){
+  const area=Math.abs(q.reduce((a,p,i)=>{const n=q[(i+1)%4];return a+p.x*n.y-n.x*p.y},0))/2/(W*H);if(area<.12||area>.985)return 0;
+  let ang=0;for(let i=0;i<4;i++){const a=q[(i+3)%4],b=q[i],c=q[(i+1)%4],v1={x:a.x-b.x,y:a.y-b.y},v2={x:c.x-b.x,y:c.y-b.y},cos=(v1.x*v2.x+v1.y*v2.y)/(Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y)+1e-9);ang=Math.max(ang,Math.abs(cos))}
+  if(ang>.5)return 0;// 너무 찌그러진 모양 제외
+  const nb=q.filter(p=>p.x<4||p.y<4||p.x>W-5||p.y>H-5).length,edge=[1,.75,.35,.2,.1][nb];
+  return Math.sqrt(area)*(1-ang*.8)*edge;
+}
+// 종이다움: 안쪽이 바깥 띠보다 밝고 채도가 낮을수록 높은 점수
+function paperness(q,L,Sa,w,h){
+  const cx=q.reduce((a,p)=>a+p.x,0)/4,cy=q.reduce((a,p)=>a+p.y,0)/4,at=(u,v,qq)=>{const t={x:qq[0].x+(qq[1].x-qq[0].x)*u,y:qq[0].y+(qq[1].y-qq[0].y)*u},b={x:qq[3].x+(qq[2].x-qq[3].x)*u,y:qq[3].y+(qq[2].y-qq[3].y)*u};return{x:t.x+(b.x-t.x)*v,y:t.y+(b.y-t.y)*v}};
+  const samp=(pt)=>{const x=Math.round(pt.x),y=Math.round(pt.y);if(x<0||y<0||x>=w||y>=h)return null;return[L[y*w+x],Sa[y*w+x]]};
+  let li=0,si=0,ni=0;for(let i=1;i<16;i++)for(let j=1;j<16;j++){const r=samp(at(i/16,j/16,q));if(r){li+=r[0];si+=r[1];ni++}}
+  const out=q.map(p=>({x:cx+(p.x-cx)*1.12,y:cy+(p.y-cy)*1.12}));let lo=0,so=0,no=0;
+  for(let i=0;i<=40;i++){const u=i/40;for(const[a,b]of[[0,1],[1,2],[2,3],[3,0]]){const pt={x:out[a].x+(out[b].x-out[a].x)*u,y:out[a].y+(out[b].y-out[a].y)*u},r=samp(pt);if(r){lo+=r[0];so+=r[1];no++}}}
+  if(!ni)return .2;if(no<10)return .6;
+  const dl=li/ni-lo/no,ds=so/no-si/ni;return clamp(.55+dl/50+ds/80,.15,1.6);
+}
+function cvDetect(cv,c){
+  const k=Math.min(1,720/Math.max(c.width,c.height)),w=Math.round(c.width*k),h=Math.round(c.height*k),sm=mk(w,h);sm.getContext('2d').drawImage(c,0,0,w,h);
+  const px=sm.getContext('2d').getImageData(0,0,w,h).data,Lum=new Float32Array(w*h),Sat=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){const r=px[i*4],g=px[i*4+1],b=px[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);Lum[i]=r*.3+g*.59+b*.11;Sat[i]=mx?(mx-mn)/mx*255:0}
+  const M=[],m=x=>{M.push(x);return x};let best=null;
+  try{
+    const src=m(cv.imread(sm)),gray=m(new cv.Mat()),blur=m(new cv.Mat()),hsv=m(new cv.Mat()),chans=m(new cv.MatVector());
+    cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+    // 채도 채널: 흰 종이 vs 나무·천 책상 구분에 도움
+    const rgb=m(new cv.Mat());cv.cvtColor(src,rgb,cv.COLOR_RGBA2RGB);cv.cvtColor(rgb,hsv,cv.COLOR_RGB2HSV);cv.split(hsv,chans);const sat=m(chans.get(1));cv.GaussianBlur(sat,sat,new cv.Size(5,5),0);
+    const kernel=m(cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5)));
+    const maps=[];
+    for(const[a,b]of[[20,60],[40,120],[75,200]]){const e=m(new cv.Mat());cv.Canny(blur,e,a,b);cv.dilate(e,e,kernel);maps.push(e)}
+    {const e=m(new cv.Mat());cv.Canny(sat,e,15,45);cv.dilate(e,e,kernel);maps.push(e)}
+    {const t=m(new cv.Mat());cv.threshold(blur,t,0,255,cv.THRESH_BINARY+cv.THRESH_OTSU);cv.morphologyEx(t,t,cv.MORPH_CLOSE,kernel);maps.push(t)}
+    {const t=m(new cv.Mat());cv.threshold(sat,t,0,255,cv.THRESH_BINARY_INV+cv.THRESH_OTSU);cv.morphologyEx(t,t,cv.MORPH_OPEN,kernel);maps.push(t)}
+    for(const mp of maps){
+      const cs=m(new cv.MatVector()),hi=m(new cv.Mat());cv.findContours(mp,cs,hi,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+      for(let i=0;i<cs.size();i++){const ct=cs.get(i);const area=cv.contourArea(ct);if(area<w*h*.1){ct.delete();continue}
+        const hull=new cv.Mat();cv.convexHull(ct,hull);const peri=cv.arcLength(hull,true);let quad=null;
+        for(const eps of[.02,.03,.045,.06,.08]){const ap=new cv.Mat();cv.approxPolyDP(hull,ap,eps*peri,true);if(ap.rows===4){quad=[];for(let j=0;j<4;j++)quad.push({x:ap.data32S[j*2],y:ap.data32S[j*2+1]})}ap.delete();if(quad)break}
+        if(!quad){const r=cv.minAreaRect(hull),pts=cv.RotatedRect.points(r);quad=pts.map(p=>({x:p.x,y:p.y}));quad.fit=.85}
+        const q=orderQuad(quad);let sc=quadScore(q,w,h)*(quad.fit||1);if(sc>0)sc*=paperness(q,Lum,Sat,w,h);if(sc>0&&(!best||sc>best.sc))best={q,sc};
+        hull.delete();ct.delete()}
+    }
+  }catch(e){console.error(e)}finally{for(const x of M){try{x.delete()}catch(e){}}}
+  return best?best.q.map(p=>({x:clamp(p.x/k,0,c.width),y:clamp(p.y/k,0,c.height)})):null;
+}
+async function detectSmart(c){try{const cv=await loadCV();return cvDetect(cv,c)}catch(e){console.error(e);return null}}
 const fullQuad=c=>{const m=Math.min(c.width,c.height)*.04;return[{x:m,y:m},{x:c.width-m,y:m},{x:c.width-m,y:c.height-m},{x:m,y:c.height-m}]};
 // 원근 보정
 function homography(src,dst){// dst(u,v)->src(x,y)
@@ -300,13 +352,16 @@ function applyFilter(c,f){
 const pageView=p=>{const key=p.filter+':'+p.rot;if(p.cache&&p.cacheKey===key)return p.cache;let c=applyFilter(p.base,p.filter);if(p.rot){const r=mk(p.rot%2?c.height:c.width,p.rot%2?c.width:c.height),g=r.getContext('2d');g.translate(r.width/2,r.height/2);g.rotate(p.rot*Math.PI/2);g.drawImage(c,-c.width/2,-c.height/2);c=r}p.cache=c;p.cacheKey=key;return c};
 async function openScan(f){
   if(!f)return;try{D.src=await loadImage(f,4000)}catch(e){toast('사진을 열 수 없어요.');return}
-  D.quad=detectQuad(D.src);const found=!!D.quad;if(!found)D.quad=fullQuad(D.src);
-  D.step=1;D.drag=null;fitView(D.src.width,D.src.height);sui();sdraw();
-  $('stag').textContent=found?'종이를 찾았어요. 모서리를 끌어 맞춰 주세요':'모서리를 끌어 종이에 맞춰 주세요';$('stag').hidden=false;
+  const src=D.src;D.quad=detectQuad(src)||fullQuad(src);D.touched=false;
+  D.step=1;D.drag=null;fitView(src.width,src.height);sui();sdraw();
+  $('stag').textContent='종이 테두리를 찾는 중…';$('stag').hidden=false;
+  const q=await detectSmart(src);if(D.src!==src||D.step!==1)return;
+  if(q&&!D.touched){D.quad=q;sdraw()}
+  $('stag').textContent=q?'종이를 찾았어요. 모서리를 끌어 맞춰 주세요':'종이를 못 찾았어요. 모서리를 끌어 맞춰 주세요';
 }
 $('shoot').onclick=()=>$('fcam').click();$('spick').onclick=()=>$('fpick').click();
 for(const id of['fcam','fpick'])$(id).onchange=e=>{openScan(e.target.files[0]);e.target.value=''};
-$('sauto').onclick=()=>{const q=detectQuad(D.src);if(q){D.quad=q;toast('모서리를 다시 찾았어요.')}else toast('종이를 찾지 못했어요. 직접 맞춰 주세요.');sdraw()};
+$('sauto').onclick=async()=>{$('stag').textContent='종이 테두리를 찾는 중…';$('stag').hidden=false;const q=(await detectSmart(D.src))||detectQuad(D.src);if(q){D.quad=q;toast('모서리를 다시 찾았어요.')}else toast('종이를 찾지 못했어요. 직접 맞춰 주세요.');$('stag').textContent='모서리를 끌어 맞춰 주세요';sdraw()};
 $('sfull').onclick=()=>{D.quad=[{x:0,y:0},{x:D.src.width,y:0},{x:D.src.width,y:D.src.height},{x:0,y:D.src.height}];sdraw()};
 $('swarp').onclick=async()=>{
   $('stag').textContent='반듯하게 펴는 중…';await tick();await tick();
@@ -321,7 +376,7 @@ $('snext').onclick=()=>{D.step=0;D.src=null;sui();sdraw();coarse?$('fcam').click
 const _swarp=$('swarp').onclick;$('swarp').onclick=async()=>{const ref={src:D.src,quad:D.quad.map(q=>({...q}))};await _swarp();D.pages[D.cur].srcRef=ref};
 // 손잡이 끌기
 sc.addEventListener('pointerdown',e=>{if(D.step!==1)return;const p=toI(e),rad=(e.pointerType==='mouse'?18:30)/D.view.s;let bi=-1,bd=1e9;D.quad.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;bi=i}});
-  if(bd<rad){sc.setPointerCapture(e.pointerId);D.drag={i:bi,off:{x:D.quad[bi].x-p.x,y:D.quad[bi].y-p.y}};sdraw()}});
+  if(bd<rad){D.touched=true;sc.setPointerCapture(e.pointerId);D.drag={i:bi,off:{x:D.quad[bi].x-p.x,y:D.quad[bi].y-p.y}};sdraw()}});
 sc.addEventListener('pointermove',e=>{if(D.step!==1)return;const p=toI(e);
   if(D.drag){D.quad[D.drag.i]={x:clamp(p.x+D.drag.off.x,0,D.src.width),y:clamp(p.y+D.drag.off.y,0,D.src.height)};sdraw()}
   else if(e.pointerType==='mouse'){const rad=18/D.view.s;sc.style.cursor=D.quad.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<rad)?'grab':''}});
@@ -371,29 +426,38 @@ $('tclear').onclick=()=>{T.imgs.splice(0).forEach(m=>URL.revokeObjectURL(m.url))
 $('tdir').onclick=e=>{const b=e.target.closest('button');if(!b)return;T.dir=b.dataset.d;document.querySelectorAll('#tdir button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===T.dir))};
 $('tfmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;T.fmt=b.dataset.f;document.querySelectorAll('#tfmt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===T.fmt))};
 const rot=(c,dir)=>{const r=mk(c.height,c.width),g=r.getContext('2d');g.translate(r.width/2,r.height/2);g.rotate(dir*Math.PI/2);g.drawImage(c,-c.width/2,-c.height/2);return r};
-// 행 단위 밝기 서명
-function rows(c,W){const h=c.height,s=mk(W,h),g=s.getContext('2d');g.drawImage(c,0,0,W,h);const d=g.getImageData(0,0,W,h).data,R=[];for(let y=0;y<h;y++){const r=new Float32Array(W);for(let x=0;x<W;x++){const i=(y*W+x)*4;r[x]=d[i]*.3+d[i+1]*.59+d[i+2]*.11}R.push(r)}return R}
-const rdiff=(a,b)=>{let s=0;for(let i=0;i<a.length;i+=2)s+=Math.abs(a[i]-b[i]);return s/(a.length/2)};
+// 행 단위 밝기 서명 (가로 128칸, 세로는 원래 해상도)
+function rows(c,W){const h=c.height,s=mk(W,h),g=s.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,W,h);const d=g.getImageData(0,0,W,h).data,R=[];
+  for(let y=0;y<h;y++){const r=new Uint8Array(W);let mn=255,mx=0,sum=0;for(let x=0;x<W;x++){const i=(y*W+x)*4,v=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;r[x]=v;sum+=v;if(v<mn)mn=v;if(v>mx)mx=v}r.mean=sum/W;r.info=mx-mn>18;R.push(r)}return R}
+const rdiff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length};
+// 거의 같은 줄인지 (시계 숫자처럼 일부만 다른 줄도 같은 줄로 봄)
+const rsame=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>28)n++;return n/a.length<.08};
 function fixedBands(A,B){let top=0,bot=0;const n=Math.min(A.length,B.length),lim=Math.floor(n*.3);
-  while(top<lim&&rdiff(A[top],B[top])<1.5)top++;while(bot<lim&&rdiff(A[A.length-1-bot],B[B.length-1-bot])<1.5)bot++;
+  while(top<lim&&rsame(A[top],B[top]))top++;while(bot<lim&&rsame(A[A.length-1-bot],B[B.length-1-bot]))bot++;
   if(top>=lim)top=0;if(bot>=lim)bot=0;return{top,bot}}
-function match(A,B,top,bot){// B의 내용 첫 줄(top)이 A의 몇 번째 줄에 해당하는지
-  const aEnd=A.length-bot,bEnd=B.length-bot,minL=Math.max(20,Math.round(Math.min(aEnd,bEnd-top)*.05));let best=null;
-  for(let p=top;p<aEnd-minL;p++){const L=Math.min(aEnd-p,bEnd-top);if(L<minL)break;let e=0,n=0,v=0;const step=Math.max(1,Math.floor(L/120));
-    for(let k=0;k<L;k+=step){e+=rdiff(A[p+k],B[top+k]);n++;if(e/n>12)break}
-    e/=n;if(e<=12){// 단색 영역만 겹친 가짜 일치 방지: 겹친 부분 안에 무늬가 있어야 함
-      for(let k=0;k<L;k+=step){const r=B[top+k];let mn=255,mx=0;for(let i=0;i<r.length;i+=4){mn=Math.min(mn,r[i]);mx=Math.max(mx,r[i])}v=Math.max(v,mx-mn)}
-      if(v>25&&(!best||e<best.e-.3||(Math.abs(e-best.e)<=.3&&L>best.L)))best={p,e,L}}}
-  return best;
+function match(A,B,top,bot,tB){tB=tB??top;// B의 내용 첫 줄(top)이 A의 몇 번째 줄에 해당하는지 — 무늬 있는 줄들의 '중앙값' 차이로 비교
+  const aEnd=A.length-bot,bEnd=B.length-bot,minL=Math.max(24,Math.round(Math.min(aEnd-top,bEnd-tB)*.04));let best=null;const buf=[];
+  for(let p=top;p<=aEnd-minL;p++){
+    const L=Math.min(aEnd-p,bEnd-tB);if(L<minL)break;const step=Math.max(1,Math.floor(L/160));buf.length=0;let bad=0;
+    for(let k=0;k<L;k+=step){const a=A[p+k],b=B[tB+k];
+      if(a.info||b.info){const d=rdiff(a,b);buf.push(d);if(d>40&&++bad>buf.length*.6+8)break}
+      else if(Math.abs(a.mean-b.mean)>22){buf.push(60);if(++bad>buf.length*.6+8)break}}
+    if(buf.length<6||bad>buf.length*.6+8)continue;
+    buf.sort((x,y)=>x-y);const med=buf[buf.length>>1],q=buf[Math.floor(buf.length*.75)];
+    const sc=med+q*.25;if(!best||sc<best.sc-.2||(Math.abs(sc-best.sc)<=.2&&L>best.L))best={p,sc,L,med};
+  }
+  return best&&best.med<=14?best:null;
 }
 async function stitch(){
   if(T.imgs.length<2)return;$('tgo').disabled=true;$('tst').textContent='겹치는 부분 찾는 중…';await tick();
   let imgs=T.imgs.map(m=>m.c);if(T.dir==='h')imgs=imgs.map(c=>rot(c,1));
   const W0=imgs[0].width;imgs=imgs.map(c=>{if(c.width===W0)return c;const s=mk(W0,c.height*W0/c.width);s.getContext('2d').drawImage(c,0,0,s.width,s.height);return s});
-  const SW=Math.min(200,W0),f=SW/W0,R=imgs.map(c=>rows(c,SW));T.seams=[];
+  const SW=Math.min(128,W0),R=imgs.map(c=>rows(c,SW));T.seams=[];
   for(let i=1;i<imgs.length;i++){
-    const A=R[i-1],B=R[i],fb=$('tfixed').checked?fixedBands(A,B):{top:0,bot:0},m=match(A,B,fb.top,fb.bot);
-    const hA=imgs[i-1].height,topB=fb.top,botA=fb.bot;
+    const A=R[i-1],B=R[i],fb=$('tfixed').checked?fixedBands(A,B):{top:0,bot:0};let m=match(A,B,fb.top,fb.bot),topB=fb.top;
+    // 스크롤하면 새로 나타나는 고정 메뉴 등: B 윗부분을 조금씩 건너뛰며 다시 찾기
+    if(!m)for(const f of[.03,.06,.09,.13,.18]){const t=fb.top+Math.round(B.length*f),mm=match(A,B,fb.top,fb.bot,t);if(mm){m=mm;topB=t;break}}
+    const hA=imgs[i-1].height,botA=fb.bot;
     if(m)T.seams.push({ok:true,cut:m.p,top:topB,min:topB+1,max:hA-botA,auto:m.p});
     else T.seams.push({ok:false,cut:hA-botA,top:topB,min:Math.round(hA*.2),max:hA,auto:hA-botA});
     $('tst').textContent=`겹치는 부분 찾는 중… ${i}/${imgs.length-1}`;await tick();
@@ -431,7 +495,9 @@ $('mB').onclick=()=>S.mode==='scan'?$('ssave').click():$('tsave').click();
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;if(S.mode==='scan')openScan(fs[0]);else{const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));$('tfile').files=dt.files;$('tfile').onchange({target:$('tfile')})}});
 if(location.hash==='#stitch')setMode('stitch');
+setTimeout(()=>{if(S.mode==='scan')loadCV().catch(()=>{})},1500);
 sui();tlist();
+if(/debug/.test(location.search))window.__dbg={quad:()=>D.quad,seams:()=>T.seams};
 }
 </script>
 </body>
