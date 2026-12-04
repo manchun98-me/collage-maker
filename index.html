@@ -231,6 +231,9 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
+const VER='c-20261205-2';
+// 새 버전 자동 확인: 브라우저가 예전 파일을 기억하고 있으면 한 번 새로고침
+try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER){if(sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 // 분할 모양: rows=[줄마다 칸 수] (위→아래), cols=[열마다 칸 수] (왼→오), pin=가운데+4 감싸기, over=가운데 겹치기

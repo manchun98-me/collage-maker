@@ -169,6 +169,9 @@ select{min-height:44px;border:1px solid var(--line);background:var(--panel);bord
 
 <script>
 {
+const VER='m-20261205-2';
+// 새 버전 자동 확인: 브라우저가 예전 파일을 기억하고 있으면 한 번 새로고침
+try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER){if(sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
 const S={tool:'brush',fx:'mosaic',lvl:5,size:25,s:1,tx:0,ty:0,showOrig:false,name:'image'};
