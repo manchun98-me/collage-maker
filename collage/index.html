@@ -69,14 +69,15 @@ aside{display:grid;gap:14px}
 .seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.14);color:var(--ink)}
 .seg.cnt{grid-template-columns:repeat(6,1fr)}
 .seg.cnt button{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-size:14px;min-height:40px;padding:0}
-.cshapes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.cshapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:56px;cursor:pointer;font-size:12px;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 0}.cshapes svg{width:24px;height:24px}.cshapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.cshapes button[aria-pressed=true] svg{color:var(--acc)}
+.combos{display:grid;grid-template-columns:1fr 1fr;gap:6px}.combos button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:40px;cursor:pointer;font-size:13px;color:var(--ink);padding:4px 8px}.combos button:hover{border-color:var(--acc)}
+.cshapes{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cshapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:56px;cursor:pointer;font-size:12px;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 0}.cshapes svg{width:24px;height:24px}.cshapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.cshapes button[aria-pressed=true] svg{color:var(--acc)}
 .custom{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:8px}.custom input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;width:100%}
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
 .shapes button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.25;color:var(--mute);min-height:44px}
 .shapes button svg{width:44px;height:auto;display:block}
-.shapes button svg rect{fill:currentColor;opacity:.55}
+.shapes button svg polygon{fill:currentColor;opacity:.55}
 .shapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}
-.shapes button[aria-pressed=true] svg rect{fill:var(--acc);opacity:.9}
+.shapes button[aria-pressed=true] svg polygon{fill:var(--acc);opacity:.9}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-size:15px;white-space:nowrap}
 .btn:hover{border-color:var(--mute)}
 .btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700;flex:1}
@@ -105,10 +106,10 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <div class="main">
   <div class="left">
     <section class="stage">
-      <div class="modebar"><div class="seg mode" role="group" aria-label="조작 모드"><button data-m="photo" aria-pressed="true">사진 조정</button><button data-m="cell" aria-pressed="false">칸 크기 조절</button></div><button class="btn sm" id="undo" hidden>되돌리기</button><button class="btn sm" id="even" hidden>균등하게</button></div>
+      <div class="modebar"><div class="seg mode" role="group" aria-label="조작 모드"><button data-m="photo" aria-pressed="true">사진 조정</button><button data-m="cell" aria-pressed="false">칸 모양 조절</button></div><button class="btn sm" id="undo" hidden>되돌리기</button><button class="btn sm" id="even" hidden>균등하게</button></div>
       <canvas id="cv" width="1080" height="1080" aria-label="콜라주 캔버스"></canvas>
       <p class="hint dk">칸 안에서 끌기: 위치 · 칸 밖으로 끌어 다른 칸에 놓기: 자리 바꾸기 · 휠: 확대 · 방향키: 미세 이동</p>
-      <p class="hint cm"><b style="color:var(--acc)">●</b> 분홍 원: 그 구간만 이동 · <b>▮</b> 검정 막대: 줄 전체 이동 · 사진은 움직이지 않아요</p>
+      <p class="hint cm"><b style="color:var(--acc)">○</b> 흰 점: 꼭짓점을 끌어 기울이기 · <b style="color:var(--acc)">●</b> 분홍 원: 그 선만 이동 · <b>▮</b> 검정 막대: 줄 전체 이동 · 피자 모양은 가운데와 칼선을 끌어요</p>
       <p class="hint mb">끌기: 위치 · 두 손가락: 확대 · 다른 칸으로 끌기: 자리 바꾸기</p>
     </section>
     <div class="card trayw">
@@ -126,6 +127,22 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
       <h2>레이아웃</h2>
       <div class="seg cnt" role="group" aria-label="칸 수" id="cnt"></div>
       <div class="shapes" role="group" aria-label="분할 모양" id="shapes"></div>
+      <div class="field" style="margin-top:14px"><label>전체 모양</label>
+        <div class="cshapes" id="cshapes">
+          <button data-s="none" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>네모</button>
+          <button data-s="round" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>둥근</button>
+          <button data-s="circle" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 2v20M2 12h10" stroke="var(--panel)" stroke-width="1.6"/></svg>원</button>
+          <button data-s="heart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21C3.5 15 2.6 10.5 3.6 7.6c1.1-3.1 5.6-3.9 8.4-.6 2.8-3.3 7.3-2.5 8.4.6 1 2.9.1 7.4-8.4 13.4z" fill="currentColor"/><path d="M12 6v15M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>하트</button>
+          <button data-s="hex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z" fill="currentColor"/><path d="M12 2v20M3.3 12H12" stroke="var(--panel)" stroke-width="1.6"/></svg>육각형</button>
+          <button data-s="tri" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2.5L22 21H2z" fill="currentColor"/><path d="M12 3v18" stroke="var(--panel)" stroke-width="1.6"/></svg>삼각형</button>
+          <button data-s="arch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 22V11a8 8 0 0 1 16 0v11z" fill="currentColor"/><path d="M12 3v19M4 13h8" stroke="var(--panel)" stroke-width="1.6"/></svg>아치</button>
+        </div><p class="hint" style="margin:6px 0 0;font-size:13px;color:var(--mute)">바깥선 모양이에요. 아래 조합을 누르면 모양에 맞게 가운데서 나눠져요.</p></div>
+      <div class="field"><label>모양에 맞춘 배치</label><div class="combos" id="combos">
+        <button data-s="hex" data-l="pie6">육각형 · 삼각 6조각</button><button data-s="hex" data-l="pie3">육각형 · 마름모 3조각</button>
+        <button data-s="circle" data-l="pie3">원 · 피자 3조각</button><button data-s="circle" data-l="pie6">원 · 피자 6조각</button>
+        <button data-s="circle" data-l="ring7">원 · 가운데 원 + 6</button><button data-s="tri" data-l="pie3">삼각형 · 3조각</button>
+        <button data-s="heart" data-l="pie2">하트 · 반반</button><button data-s="none" data-l="ring5">네모 · 가운데 원 + 4</button>
+      </div></div>
       <div class="field"><label for="size">캔버스 크기</label>
         <select id="size">
           <optgroup label="정사각"><option value="1080x1080">1:1 · 1080 × 1080</option><option value="2160x2160">1:1 · 2160 × 2160 (고화질)</option></optgroup>
@@ -137,19 +154,8 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
       </div>
     </div>
     <div class="card" data-tab="frame">
-      <h2>테두리 · 모양</h2>
+      <h2>테두리</h2>
       <div class="field"><label for="gap">테두리 두께 <b class="num" id="gapv">12px</b></label><input id="gap" type="range" min="0" max="60" value="12"></div>
-      <div class="field"><label>전체 모양</label>
-        <div class="cshapes" id="cshapes">
-          <button data-s="none" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>네모</button>
-          <button data-s="round" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/><path d="M12 3v18M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>둥근</button>
-          <button data-s="circle" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 2v20M2 12h10" stroke="var(--panel)" stroke-width="1.6"/></svg>원</button>
-          <button data-s="heart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21C3.5 15 2.6 10.5 3.6 7.6c1.1-3.1 5.6-3.9 8.4-.6 2.8-3.3 7.3-2.5 8.4.6 1 2.9.1 7.4-8.4 13.4z" fill="currentColor"/><path d="M12 6v15M3 12h9" stroke="var(--panel)" stroke-width="1.6"/></svg>하트</button>
-          <button data-s="hex" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7z" fill="currentColor"/><path d="M12 2v20M3.3 12H12" stroke="var(--panel)" stroke-width="1.6"/></svg>육각형</button>
-          <button data-s="arch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 22V11a8 8 0 0 1 16 0v11z" fill="currentColor"/><path d="M12 3v19M4 13h8" stroke="var(--panel)" stroke-width="1.6"/></svg>아치</button>
-        </div><p class="hint" style="margin:6px 0 0;font-size:13px;color:var(--mute)">칸들은 빈틈없이 맞물린 채, 콜라주 전체 바깥선만 이 모양이 돼요.</p></div>
-      <div class="field"><label for="skx">세로선 기울이기 <b class="num" id="skxv">0</b></label><input id="skx" type="range" min="-35" max="35" value="0"></div>
-      <div class="field"><label for="sky">가로선 기울이기 <b class="num" id="skyv">0</b></label><input id="sky" type="range" min="-35" max="35" value="0"></div>
       <div class="field" id="fradius"><label for="rad">모서리 둥글기 <b class="num" id="radv">0px</b></label><input id="rad" type="range" min="0" max="60" value="0"></div>
       <div class="field"><label>테두리 색</label>
         <div class="row">
@@ -247,7 +253,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='c-20261205-8';
+const VER='c-20261205-9';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -275,82 +281,176 @@ const LAY={
     added=0;for(const a of rs.filter(a=>a.length<=4&&(n>=6||varc(a)>0||a.length===2))){const L={n,cols:a,t:tC(a)};if(has(L))continue;LAY['c'+a.join('-')]=L;if(++added>=(n<=6?2:4))break}
   }
 })();
+// 가운데를 중심으로 나누는 모양 · 사선 모양
+LAY['2s']={n:2,graph:{pts:[[0,0],[.62,0],[1,0],[1,1],[.38,1],[0,1]],cells:[[0,1,4,5],[1,2,3,4]]},t:'사선 2분할'};
+LAY['3s']={n:3,graph:{pts:[[0,0],[.45,0],[.78,0],[1,0],[1,1],[.55,1],[.22,1],[0,1]],cells:[[0,1,6,7],[1,2,5,6],[2,3,4,5]]},t:'사선 3분할'};
+LAY['4s']={n:4,graph:{pts:[[0,0],[.58,0],[1,0],[1,.42],[1,1],[.42,1],[0,1],[0,.58],[.5,.5]],cells:[[0,1,8,7],[1,2,3,8],[8,3,4,5],[7,8,5,6]]},t:'비스듬한 4칸'};
+for(let k=2;k<=8;k++)LAY['pie'+k]={n:k,pie:1,t:`피자 ${k}조각`};
+LAY['pie4x']={n:4,pie:1,a0:-135,t:'X자 4조각'};
+for(let k=3;k<=9;k++)LAY['ring'+k]={n:k,ring:1,t:`가운데 원 + ${k-1}조각`};
 const COUNTS=[1,2,3,4,5,6,7,8,9,10,11,12];
 const firstOf=k=>Object.keys(LAY).find(id=>LAY[id].n===k);
-const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sil:'none',skx:0,sky:0,sel:0,cells:[]};
-try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg','sil','skx','sky'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
-const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg,sil:S.sil,skx:S.skx,sky:S.sky}))}catch(e){}};
+const S={mode:'photo',geo:{},hist:[],lay:'3v',W:1080,H:1080,gap:12,rad:0,bg:'#ffffff',sil:'none',sel:0,cells:[]};
+try{const p=JSON.parse(localStorage.getItem('collage-set2')||'{}');for(const k of['lay','W','H','gap','rad','bg','sil'])if(p[k]!=null)S[k]=p[k];if(!LAY[S.lay])S.lay='3v'}catch(e){}
+const persist=()=>{try{localStorage.setItem('collage-set2',JSON.stringify({lay:S.lay,W:S.W,H:S.H,gap:S.gap,rad:S.rad,bg:S.bg,sil:S.sil}))}catch(e){}};
 const n=()=>LAY[S.lay].n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-// 칸 배치: 0~1 좌표의 사각형 목록(타일) + 겹치기용 가운데 크기
+// ── 칸 배치: 모든 배치를 '점과 선' 그래프로 다룸. 칸은 꼭짓점을 함께 쓰니 어떻게 끌어도 빈틈없이 맞물림
+// geo.type: 'graph'(점 pts + 칸 cells=점 번호 목록) · 'pie'(가운데 cx,cy + 칼선 각도 ang) · 'ring'(가운데 원 r + 바깥 조각)
+const EPS=1e-6,TAU=Math.PI*2,D2R=Math.PI/180;
+function rectGraph(rs){
+  const pts=[],id=(x,y)=>{let i=pts.findIndex(p=>Math.abs(p.x-x)<EPS&&Math.abs(p.y-y)<EPS);if(i<0){i=pts.length;pts.push({x,y})}return i};
+  rs.forEach(c=>{id(c.x0,c.y0);id(c.x1,c.y0);id(c.x1,c.y1);id(c.x0,c.y1)});
+  const on=(a,b,v)=>v>a-EPS&&v<b+EPS;
+  const cells=rs.map(c=>{
+    const t=pts.map((p,i)=>({p,i})),side=(f,s)=>t.filter(f).sort(s).map(o=>o.i),out=[];
+    for(const i of[...side(o=>Math.abs(o.p.y-c.y0)<EPS&&on(c.x0,c.x1,o.p.x),(a,b)=>a.p.x-b.p.x),...side(o=>Math.abs(o.p.x-c.x1)<EPS&&on(c.y0,c.y1,o.p.y),(a,b)=>a.p.y-b.p.y),
+      ...side(o=>Math.abs(o.p.y-c.y1)<EPS&&on(c.x0,c.x1,o.p.x),(a,b)=>b.p.x-a.p.x),...side(o=>Math.abs(o.p.x-c.x0)<EPS&&on(c.y0,c.y1,o.p.y),(a,b)=>b.p.y-a.p.y)])
+      if(out[out.length-1]!==i&&out[0]!==i)out.push(i);
+    return out});
+  return{type:'graph',pts,cells};
+}
 function initGeo(L){
-  const cells=[];
-  if(L.rows){const R=L.rows.length;L.rows.forEach((m,r)=>{for(let c=0;c<m;c++)cells.push({x0:c/m,x1:(c+1)/m,y0:r/R,y1:(r+1)/R})})}
-  else if(L.cols){const C=L.cols.length;L.cols.forEach((m,c)=>{for(let r=0;r<m;r++)cells.push({x0:c/C,x1:(c+1)/C,y0:r/m,y1:(r+1)/m})})}
-  else if(L.pin){const t=1/3;cells.push({x0:0,y0:0,x1:2*t,y1:t},{x0:2*t,y0:0,x1:1,y1:2*t},{x0:t,y0:2*t,x1:1,y1:1},{x0:0,y0:t,x1:t,y1:1},{x0:t,y0:t,x1:2*t,y1:2*t})}
-  else if(L.over){for(const y of[0,.5])for(const x of[0,.5])cells.push({x0:x,x1:x+.5,y0:y,y1:y+.5});return{cells,sz:.44}}
-  return{cells};
+  if(L.pie||L.ring){const n=L.ring?L.n-1:L.n,a0=L.a0!=null?L.a0:-90,cy=S.sil==='tri'?2/3:S.sil==='heart'?.45:.5;
+    return{type:L.ring?'ring':'pie',cx:.5,cy,r:.24,ang:Array.from({length:n},(_,i)=>a0+360*i/n)}}
+  if(L.graph)return{type:'graph',pts:L.graph.pts.map(([x,y])=>({x,y})),cells:L.graph.cells.map(c=>c.slice())};
+  const rs=[];
+  if(L.rows){const R=L.rows.length;L.rows.forEach((m,r)=>{for(let c=0;c<m;c++)rs.push({x0:c/m,x1:(c+1)/m,y0:r/R,y1:(r+1)/R})})}
+  else if(L.cols){const C=L.cols.length;L.cols.forEach((m,c)=>{for(let r=0;r<m;r++)rs.push({x0:c/C,x1:(c+1)/C,y0:r/m,y1:(r+1)/m})})}
+  else if(L.pin){const t=1/3;rs.push({x0:0,y0:0,x1:2*t,y1:t},{x0:2*t,y0:0,x1:1,y1:2*t},{x0:t,y0:2*t,x1:1,y1:1},{x0:0,y0:t,x1:t,y1:1},{x0:t,y0:t,x1:2*t,y1:2*t})}
+  else if(L.over){for(const y of[0,.5])for(const x of[0,.5])rs.push({x0:x,x1:x+.5,y0:y,y1:y+.5})}
+  const g=rectGraph(rs);if(L.over)g.sz=.44;return g;
 }
-const EPS=1e-6,MIN=.05;
-const Pp=(v,T,g)=>g/2+v*(T-g);
-function layout(L,W,H,g,geo){
-  geo=geo||initGeo(L);
-  const out=geo.cells.map(c=>{const x=Pp(c.x0,W,g)+g/2,y=Pp(c.y0,H,g)+g/2;return{x,y,w:Pp(c.x1,W,g)-g/2-x,h:Pp(c.y1,H,g)-g/2-y}});
-  if(L.over){const w=W*geo.sz,h=H*geo.sz;out.push({x:(W-w)/2,y:(H-h)/2,w,h,frame:Math.max(g,W/180)})}
-  return out;
+const geoOf=()=>{let g=S.geo[S.lay];if(!g||!g.type)g=S.geo[S.lay]=initGeo(LAY[S.lay]);return g};
+const gapPx=()=>Math.round(S.gap*S.W/1080);
+// 전체 모양(실루엣): 칸 배치가 들어가는 상자 + 바깥선
+const SIL_AR={circle:1,heart:1.1,hex:.866,arch:.8,tri:1.1547};
+function areaBox(W=S.W,H=S.H,sil=S.sil){if(!SIL_AR[sil])return{x:0,y:0,w:W,h:H};const ar=SIL_AR[sil],w=Math.min(W,H*ar),h=w/ar;return{x:(W-w)/2,y:(H-h)/2,w,h}}
+function silPath(c,A=areaBox(),gp=gapPx(),sil=S.sil){
+  const x=A.x+gp,y=A.y+gp,w=A.w-2*gp,h=A.h-2*gp;c.beginPath();
+  if(sil==='round'){const r=Math.min(w,h)*.09;c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);return}
+  if(sil==='circle'){c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,TAU);return}
+  if(sil==='heart'){const cx=x+w/2;c.moveTo(cx,y+h);c.bezierCurveTo(x-w*.02,y+h*.62,x,y+h*.04,x+w*.27,y+h*.02);c.bezierCurveTo(x+w*.4,y,cx,y+h*.1,cx,y+h*.24);c.bezierCurveTo(cx,y+h*.1,x+w*.6,y,x+w*.73,y+h*.02);c.bezierCurveTo(x+w,y+h*.04,x+w*1.02,y+h*.62,cx,y+h);c.closePath();return}
+  const poly=sil==='hex'?[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]]:sil==='tri'?[[.5,0],[1,1],[0,1]]:null;
+  if(poly){// 다각형은 꼭짓점 안쪽으로 gp만큼 들인 모양
+    const P=poly.map(([a,b])=>({x:A.x+A.w*a,y:A.y+A.h*b})),Q=inset(P,P.map(()=>gp));Q.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();return}
+  if(sil==='arch'){const r=w/2;c.moveTo(x,y+h);c.lineTo(x,y+r);c.ellipse(x+w/2,y+r,r,r,0,Math.PI,0,false);c.lineTo(x+w,y+h);c.closePath();return}
+  c.rect(x,y,w,h);
 }
-// 경계선 찾기: 같은 좌표 위의 칸 모서리를 묶고, 서로 맞닿은 것끼리 '구간'으로 묶음
-function lines(geo,ax){
-  const[p0,p1,q0,q1]=ax==='x'?['x0','x1','y0','y1']:['y0','y1','x0','x1'],cs=geo.cells,vals=[],res=[];
-  cs.forEach(c=>[c[p0],c[p1]].forEach(v=>{if(v>EPS&&v<1-EPS&&!vals.some(u=>Math.abs(u-v)<EPS))vals.push(v)}));
-  for(const v of vals){
-    const E=[];cs.forEach((c,i)=>{if(Math.abs(c[p1]-v)<EPS)E.push({i,s:1,a:c[q0],b:c[q1]});if(Math.abs(c[p0]-v)<EPS)E.push({i,s:0,a:c[q0],b:c[q1]})});
-    const par=E.map((_,k)=>k),f=k=>par[k]===k?k:(par[k]=f(par[k]));
-    for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++)if(E[i].s!==E[j].s&&Math.min(E[i].b,E[j].b)-Math.max(E[i].a,E[j].a)>EPS)par[f(i)]=f(j);
-    const g={};E.forEach((e,k)=>{(g[f(k)]=g[f(k)]||[]).push(e)});
-    const bl=Object.values(g).map(es=>({es,a:Math.min(...es.map(e=>e.a)),b:Math.max(...es.map(e=>e.b))})).sort((x,y)=>x.a-y.a);
-    const comp=[];for(const B of bl){const L=comp[comp.length-1];if(L&&B.a<=L.b+EPS){L.bl.push(B);L.b=Math.max(L.b,B.b)}else comp.push({a:B.a,b:B.b,bl:[B]})}
-    for(const C of comp)res.push({v,ax,...C});
+const area2=P=>{let s=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];s+=p.x*q.y-q.x*p.y}return s/2};
+// 다각형을 변마다 정해진 거리만큼 안쪽으로 (꺾인 곳은 두 변의 평행선이 만나는 점)
+function inset(P,d){
+  const n=P.length,s=area2(P)>0?1:-1,N=[];
+  for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n],L=Math.hypot(q.x-p.x,q.y-p.y)||1;N.push({x:-s*(q.y-p.y)/L,y:s*(q.x-p.x)/L})}
+  return P.map((p,i)=>{const j=(i+n-1)%n,a=N[j],b=N[i],da=d[j],db=d[i],det=a.x*b.y-a.y*b.x;
+    let v;if(Math.abs(det)<.02)v={x:a.x*(da+db)/2,y:a.y*(da+db)/2};
+    else v={x:(da*b.y-db*a.y)/det,y:(db*a.x-da*b.x)/det};
+    const m=Math.hypot(v.x,v.y),cap=4*Math.max(da,db);if(m>cap){v.x*=cap/m;v.y*=cap/m}
+    return{x:p.x+v.x,y:p.y+v.y}});
+}
+// 가운데에서 각도 a로 쏜 선이 상자 테두리와 만나는 점
+function rayHit(C,a,A){const dx=Math.cos(a),dy=Math.sin(a);let t=1e9;
+  if(dx>EPS)t=Math.min(t,(A.x+A.w-C.x)/dx);if(dx<-EPS)t=Math.min(t,(A.x-C.x)/dx);if(dy>EPS)t=Math.min(t,(A.y+A.h-C.y)/dy);if(dy<-EPS)t=Math.min(t,(A.y-C.y)/dy);
+  return{x:C.x+dx*t,y:C.y+dy*t,t}}
+// 배치 → 픽셀 다각형 [{P, out:[변마다 바깥(상자 테두리)인지]}]
+function shapes(L,geo,A){
+  const X=v=>A.x+v*A.w,Y=v=>A.y+v*A.h,res=[];
+  if(geo.type==='graph'){
+    const bd=(p,q)=>[['x',0],['x',1],['y',0],['y',1]].some(([k,v])=>Math.abs(p[k]-v)<EPS&&Math.abs(q[k]-v)<EPS);
+    geo.cells.forEach(c=>{const P=c.map(i=>({x:X(geo.pts[i].x),y:Y(geo.pts[i].y)}));res.push({P,out:c.map((i,k)=>bd(geo.pts[i],geo.pts[c[(k+1)%c.length]]))})});
+    if(L.over){const w=A.w*geo.sz,h=A.h*geo.sz,x=A.x+(A.w-w)/2,y=A.y+(A.h-h)/2;res.push({P:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],out:[0,0,0,0],over:1})}
+    return res;
+  }
+  const C={x:X(geo.cx),y:Y(geo.cy)},a=geo.ang.map(v=>v*D2R),n=a.length,R=geo.type==='ring'?geo.r*Math.min(A.w,A.h):0;
+  const cor=[[A.x,A.y],[A.x+A.w,A.y],[A.x+A.w,A.y+A.h],[A.x,A.y+A.h]].map(([x,y])=>({x,y,a:Math.atan2(y-C.y,x-C.x)}));
+  if(R){const P=[];for(let k=0;k<72;k++){const t=k/72*TAU;P.push({x:C.x+R*Math.cos(t),y:C.y+R*Math.sin(t)})}res.push({P,out:P.map(()=>0)})}
+  for(let i=0;i<n;i++){
+    const s=a[i],e=i+1<n?a[i+1]:a[0]+TAU,P=[],out=[];
+    const push=(p,o)=>{P.push(p);out.push(o)};
+    if(R){push({x:C.x+R*Math.cos(s),y:C.y+R*Math.sin(s)},0)}else push(C,0);
+    push(rayHit(C,s,A),1);
+    cor.map(c=>({...c,r:((c.a-s)%TAU+TAU)%TAU})).filter(c=>c.r>EPS&&c.r<e-s-EPS).sort((p,q)=>p.r-q.r).forEach(c=>push({x:c.x,y:c.y},1));
+    push(rayHit(C,e,A),0);
+    if(R){const m=Math.max(2,Math.ceil((e-s)/(4*D2R)));for(let k=m;k>0;k--){const t=s+(e-s)*k/m;push({x:C.x+R*Math.cos(t),y:C.y+R*Math.sin(t)},0)}}
+    res.push({P,out});
   }
   return res;
 }
-function handles(L,geo,W,H,g,cw){
-  const hs=[],r=15*W/cw;
-  for(const ax of['x','y'])for(const ln of lines(geo,ax)){
-    const at=(v,t)=>ax==='x'?{x:Pp(v,W,g),y:Pp(t,H,g)}:{x:Pp(t,W,g),y:Pp(v,H,g)};
-    if(ln.bl.length===1){hs.push({kind:'seg',ax,v:ln.v,a:ln.a,b:ln.b,es:ln.bl[0].es,...at(ln.v,(ln.a+ln.b)/2)});continue}
-    for(const B of ln.bl)hs.push({kind:'seg',ax,v:ln.v,a:B.a,b:B.b,es:B.es,...at(ln.v,(B.a+B.b)/2)});
-    const p=at(ln.v,ln.a);if(ax==='x')p.y+=r*1.9;else p.x+=r*1.9;
-    hs.push({kind:'all',ax,v:ln.v,a:ln.a,b:ln.b,es:ln.bl.flatMap(B=>B.es),...p});
+// 화면에 그릴 칸: 틈(테두리) 만큼 안쪽으로 들인 다각형 + 사진 맞출 상자
+function cellsOf(L,geo,A,g){
+  return shapes(L,geo,A).map(s=>{
+    const poly=s.over?s.P:inset(s.P,s.out.map(o=>o?g:g/2)),xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);
+    const x=Math.max(A.x+g,Math.min(...xs)),y=Math.max(A.y+g,Math.min(...ys)),x2=Math.min(A.x+A.w-g,Math.max(...xs)),y2=Math.min(A.y+A.h-g,Math.max(...ys));
+    return{poly,x,y,w:Math.max(1,x2-x),h:Math.max(1,y2-y),frame:s.over?Math.max(g,A.w/180):0}});
+}
+const rects=()=>cellsOf(LAY[S.lay],geoOf(),areaBox(),gapPx());
+// 모양이 망가지지 않았는지: 칸이 뒤집히거나 꼬이거나 너무 작아지면 안 됨
+function valid(geo){
+  if(geo.type!=='graph')return true;
+  const A=areaBox(),sh=shapes({},geo,A),min=A.w*A.h*.004;
+  for(const s of sh){const P=s.P,n=P.length;if(area2(P)<min)return false;
+    for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(cross(P[i],P[(i+1)%n],P[j],P[(j+1)%n]))return false}}
+  return true;
+}
+function cross(a,b,c,d){const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);const d1=o(c,d,a),d2=o(c,d,b),d3=o(a,b,c),d4=o(a,b,d);return d1*d2<-1e-6&&d3*d4<-1e-6}
+// 점이 상자 테두리 위에 있으면 그 변을 따라서만, 모서리면 고정
+function ptAxis(p){const lx=Math.abs(p.x)<EPS||Math.abs(p.x-1)<EPS,ly=Math.abs(p.y)<EPS||Math.abs(p.y-1)<EPS;return lx&&ly?'fix':lx?'y':ly?'x':'free'}
+// 손잡이 목록
+function handles(){
+  const L=LAY[S.lay],geo=geoOf(),A=areaBox(),u=S.W/(cv.clientWidth||640),hs=[];
+  const X=v=>A.x+v*A.w,Y=v=>A.y+v*A.h;
+  if(geo.type==='graph'){
+    const P=geo.pts,E=new Map();
+    geo.cells.forEach(c=>c.forEach((i,k)=>{const j=c[(k+1)%c.length],key=Math.min(i,j)+'-'+Math.max(i,j);E.set(key,(E.get(key)||0)+1)}));
+    const inner=[...E].filter(([,v])=>v>=2).map(([k])=>k.split('-').map(Number));
+    const dir=(i,j)=>{const dx=X(P[j].x)-X(P[i].x),dy=Y(P[j].y)-Y(P[i].y),l=Math.hypot(dx,dy)||1;return{x:dx/l,y:dy/l}};
+    // 곧게 이어지는 선(사슬) 묶기
+    const used=new Set(),chains=[];
+    for(const[a,b]of inner){const k=a+'-'+b;if(used.has(k))continue;used.add(k);let ch=[a,b];
+      for(const end of[1,0]){for(;;){const tip=end?ch[ch.length-1]:ch[0],prev=end?ch[ch.length-2]:ch[1],d0=dir(prev,tip);
+        const nx=inner.find(([p,q])=>{if(used.has(p+'-'+q))return false;const o=p===tip?q:q===tip?p:-1;if(o<0)return false;const d=dir(tip,o);return d.x*d0.x+d.y*d0.y>.995});
+        if(!nx)break;used.add(nx[0]+'-'+nx[1]);const o=nx[0]===tip?nx[1]:nx[0];if(end)ch.push(o);else ch.unshift(o)}}
+      chains.push(ch)}
+    chains.forEach((ch,ci)=>{
+      const d=dir(ch[0],ch[ch.length-1]),nrm={x:-d.y,y:d.x};
+      for(let k=0;k+1<ch.length;k++){const a=P[ch[k]],b=P[ch[k+1]];hs.push({kind:'e',key:'e'+ch[k]+'-'+ch[k+1],ids:[ch[k],ch[k+1]],n:nrm,x:(X(a.x)+X(b.x))/2,y:(Y(a.y)+Y(b.y))/2})}
+      if(ch.length>2){const a=P[ch[0]],b=P[ch[1]],t=Math.min(.5,34*u/Math.hypot(X(b.x)-X(a.x),Y(b.y)-Y(a.y)));hs.push({kind:'all',key:'c'+ci,ids:ch.slice(),n:nrm,x:X(a.x)+(X(b.x)-X(a.x))*t,y:Y(a.y)+(Y(b.y)-Y(a.y))*t})}
+    });
+    P.forEach((p,i)=>{const ax=ptAxis(p);if(ax!=='fix'&&geo.cells.filter(c=>c.includes(i)).length>=2)hs.push({kind:'v',key:'v'+i,i,ax,x:X(p.x),y:Y(p.y)})});
+    if(L.over){const w=A.w*geo.sz,h=A.h*geo.sz;hs.push({kind:'sz',key:'sz',x:A.x+(A.w+w)/2,y:A.y+(A.h+h)/2})}
+    return hs;
   }
-  if(L.over){const w=W*geo.sz,h=H*geo.sz;hs.push({kind:'c',ax:'c',x:(W+w)/2,y:(H+h)/2})}
+  const C={x:X(geo.cx),y:Y(geo.cy)},R=geo.type==='ring'?geo.r*Math.min(A.w,A.h):0;
+  geo.ang.forEach((v,k)=>{const a=v*D2R,h=rayHit(C,a,A),t=R?R+(h.t-R)*.55:h.t*.62;hs.push({kind:'ang',key:'a'+k,k,x:C.x+Math.cos(a)*t,y:C.y+Math.sin(a)*t,a})});
+  if(R){const a=(geo.ang[0]+(geo.ang.length>1?(geo.ang[1]-geo.ang[0])/2:180))*D2R;hs.push({kind:'r',key:'r',x:C.x+Math.cos(a)*R,y:C.y+Math.sin(a)*R,a})}
+  hs.push({kind:'ctr',key:'ctr',x:C.x,y:C.y});
   return hs;
 }
-const geoOf=()=>S.geo[S.lay]||(S.geo[S.lay]=initGeo(LAY[S.lay]));
-const gapPx=()=>Math.round(S.gap*S.W/1080);
-// 전체 모양(실루엣)과 선 기울기: 칸들은 그대로 빈틈없이 맞물리고, 바깥선만 모양을 따름
-const SIL_AR={circle:1,heart:1.1,hex:.866,arch:.8};
-function areaBox(){const W=S.W,H=S.H;if(!SIL_AR[S.sil])return{x:0,y:0,w:W,h:H};const ar=SIL_AR[S.sil],w=Math.min(W,H*ar),h=w/ar;return{x:(W-w)/2,y:(H-h)/2,w,h}}
-function G(){const A=areaBox(),kx=S.skx/100,ky=S.sky/100,cx=A.x+A.w/2,cy=A.y+A.h/2;
-  const Wv=A.w+Math.abs(kx)*(A.h+Math.abs(ky)*A.w),Hv=A.h+Math.abs(ky)*Wv;
-  return{A,kx,ky,Wv,Hv,ox:cx-Wv/2,oy:cy-Hv/2,map:(x,y)=>({x:x+kx*(y-cy),y:y+ky*(x-cx)})}}
-const rects=()=>{const g=G(),A=g.A;return layout(LAY[S.lay],g.Wv,g.Hv,gapPx(),geoOf()).map(r=>{
-  const P=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].map(([x,y])=>g.map(x+g.ox,y+g.oy)),xs=P.map(p=>p.x),ys=P.map(p=>p.y);
-  const x=Math.max(A.x,Math.min(...xs)),y=Math.max(A.y,Math.min(...ys)),x2=Math.min(A.x+A.w,Math.max(...xs)),y2=Math.min(A.y+A.h,Math.max(...ys));
-  return{poly:P,x,y,w:Math.max(1,x2-x),h:Math.max(1,y2-y),frame:r.frame}})};
-const curHandles=()=>{const g=G();return handles(LAY[S.lay],geoOf(),g.Wv,g.Hv,gapPx(),cv.clientWidth||640).map(h=>({...h,...g.map(h.x+g.ox,h.y+g.oy)}))};
-function silPath(c){
-  const A=areaBox(),gp=gapPx(),x=A.x+gp,y=A.y+gp,w=A.w-2*gp,h=A.h-2*gp;c.beginPath();
-  if(S.sil==='round'){const r=Math.min(w,h)*.09;c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);return}
-  if(S.sil==='circle'){c.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,Math.PI*2);return}
-  if(S.sil==='heart'){const cx=x+w/2;c.moveTo(cx,y+h);c.bezierCurveTo(x-w*.02,y+h*.62,x,y+h*.04,x+w*.27,y+h*.02);c.bezierCurveTo(x+w*.4,y,cx,y+h*.1,cx,y+h*.24);c.bezierCurveTo(cx,y+h*.1,x+w*.6,y,x+w*.73,y+h*.02);c.bezierCurveTo(x+w,y+h*.04,x+w*1.02,y+h*.62,cx,y+h);c.closePath();return}
-  if(S.sil==='hex'){[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]].forEach(([a,b],i)=>i?c.lineTo(x+w*a,y+h*b):c.moveTo(x+w*a,y+h*b));c.closePath();return}
-  if(S.sil==='arch'){const r=w/2;c.moveTo(x,y+h);c.lineTo(x,y+r);c.arc(x+w/2,y+r,r,Math.PI,0,false);c.lineTo(x+w,y+h);c.closePath();return}
-  c.rect(x,y,w,h);
+// 손잡이 끌기 (시작 상태 g0 기준으로 다시 계산해서 흔들림 없음)
+function dragTo(h,g0,p0,p){
+  const geo=JSON.parse(g0),A=areaBox(),dx=p.x-p0.x,dy=p.y-p0.y;
+  if(h.kind==='sz'){geo.sz=clamp(Math.max(Math.abs(p.x-A.x-A.w/2)*2/A.w,Math.abs(p.y-A.y-A.h/2)*2/A.h),.2,.8);return geo}
+  if(h.kind==='v'){const q=geo.pts[h.i];if(h.ax!=='y')q.x=clamp(q.x+dx/A.w,0,1);if(h.ax!=='x')q.y=clamp(q.y+dy/A.h,0,1);return valid(geo)?geo:null}
+  if(h.kind==='e'||h.kind==='all'){const t=dx*h.n.x+dy*h.n.y;
+    for(const i of h.ids){const q=geo.pts[i],ax=ptAxis(q);if(ax==='fix')continue;
+      if(ax==='free'){q.x=clamp(q.x+t*h.n.x/A.w,0,1);q.y=clamp(q.y+t*h.n.y/A.h,0,1)}
+      else{const nn=ax==='x'?h.n.x:h.n.y;if(Math.abs(nn)<.15)continue;if(ax==='x')q.x=clamp(q.x+t/nn/A.w,0,1);else q.y=clamp(q.y+t/nn/A.h,0,1)}}
+    return valid(geo)?geo:null}
+  if(h.kind==='ctr'){geo.cx=clamp(geo.cx+dx/A.w,.08,.92);geo.cy=clamp(geo.cy+dy/A.h,.08,.92);return geo}
+  const C={x:A.x+geo.cx*A.w,y:A.y+geo.cy*A.h};
+  if(h.kind==='r'){geo.r=clamp(Math.hypot(p.x-C.x,p.y-C.y)/Math.min(A.w,A.h),.08,.45);return geo}
+  if(h.kind==='ang'){const a=geo.ang,n=a.length,k=h.k,gap=10,prev=k?a[k-1]:a[n-1]-360,next=k<n-1?a[k+1]:a[0]+360;
+    let v=Math.atan2(p.y-C.y,p.x-C.x)/D2R;while(v<prev)v+=360;while(v>prev+360)v-=360;
+    if(n===1){a[0]=v;return geo}
+    if(v>next){v=(v-next<prev+360-v)?next-gap:prev+gap}
+    a[k]=clamp(v,prev+gap,next-gap);return geo}
+  return null;
 }
-function polyPath(c,P,r){c.beginPath();if(!(r>0)){P.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();return}
-  const n=P.length,s={x:(P[n-1].x+P[0].x)/2,y:(P[n-1].y+P[0].y)/2};c.moveTo(s.x,s.y);for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];c.arcTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2,r)}c.closePath()}
+function polyPath(c,P,r){c.beginPath();const n=P.length;if(!(r>0)){P.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();return}
+  const len=i=>{const p=P[i],q=P[(i+1)%n];return Math.hypot(p.x-q.x,p.y-q.y)};
+  const s={x:(P[n-1].x+P[0].x)/2,y:(P[n-1].y+P[0].y)/2};c.moveTo(s.x,s.y);
+  for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];c.arcTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2,Math.min(r,len(i)/2,len((i+n-1)%n)/2))}c.closePath()}
 const hctx=document.createElement('canvas').getContext('2d');
 function dims(cell,R){
   const iw=cell.img.naturalWidth||cell.img.width,ih=cell.img.naturalHeight||cell.img.height;
@@ -362,10 +462,7 @@ function fix(cell,R){
   const lx=Math.abs(dw-R.w)/2,ly=Math.abs(dh-R.h)/2;
   cell.ox=clamp(cell.ox,-lx,lx);cell.oy=clamp(cell.oy,-ly,ly);
 }
-function path(c,R){
-  if(R.poly){let me=1e9;for(let i=0;i<4;i++){const p=R.poly[i],q=R.poly[(i+1)%4];me=Math.min(me,Math.hypot(p.x-q.x,p.y-q.y))}polyPath(c,R.poly,Math.min(S.rad*S.W/1080,me/2));return}
-  const{x,y,w,h}=R,r=Math.min(S.rad*S.W/1080,w/2,h/2);c.beginPath();if(r>0&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);
-}
+function path(c,R){polyPath(c,R.poly,S.rad*S.W/1080)}
 
 function paint(c,exp){
   c.save();c.fillStyle=S.bg;c.fillRect(0,0,S.W,S.H);
@@ -401,22 +498,20 @@ function paint(c,exp){
     c.font=`600 ${Math.round(11*u)}px "Space Grotesk",sans-serif`;c.textAlign='center';c.textBaseline='middle';
     rs.forEach(R=>{const t=`${Math.round(R.w)}×${Math.round(R.h)}`,tw=c.measureText(t).width+14*u,th=20*u,cx=R.x+R.w/2,cy=R.y+R.h-th/2-8*u;
       c.fillStyle='rgba(20,22,26,.72)';c.beginPath();c.roundRect?c.roundRect(cx-tw/2,cy-th/2,tw,th,th/2):c.rect(cx-tw/2,cy-th/2,tw,th);c.fill();c.fillStyle='#fff';c.fillText(t,cx,cy+.5*u)});
-    curHandles().forEach(h=>{
-      const on=hDrag&&hDrag.kind===h.kind&&hDrag.ax===h.ax&&(h.kind==='c'||(Math.abs(h.v-hDrag.v)<EPS&&h.a<=hDrag.t+EPS&&hDrag.t<=h.b+EPS));
-      const r=(h.kind==='seg'?13:15)*u;
-      c.save();c.translate(h.x,h.y);if(h.ax==='y')c.rotate(Math.PI/2);
-      c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8*u;c.lineWidth=2.5*u;c.strokeStyle='#fff';
-      if(h.kind==='all'){ // 줄 전체: 검정 긴 막대
-        const bw=r*1.25,bh=r*3.4;c.fillStyle=on?'#ff2e7e':'#14161a';c.beginPath();c.roundRect?c.roundRect(-bw/2,-bh/2,bw,bh,bw/2):c.rect(-bw/2,-bh/2,bw,bh);c.fill();c.shadowColor='transparent';c.stroke();
-        c.strokeStyle='#fff';c.lineWidth=1.6*u;for(const d of[-1,0,1]){c.beginPath();c.moveTo(-bw*.22,d*bh*.18);c.lineTo(bw*.22,d*bh*.18);c.stroke()}
-      }else{ // 한 구간: 분홍 원
-        c.fillStyle=on?'#14161a':'#ff2e7e';c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowColor='transparent';c.stroke();
-        c.fillStyle='#fff';const t=r*.42,q=r*.66;
-        const tri=a=>{c.save();c.rotate(a);c.beginPath();c.moveTo(q,0);c.lineTo(q-t,-t*.8);c.lineTo(q-t,t*.8);c.closePath();c.fill();c.restore()};
-        if(h.kind==='c'){tri(Math.PI/4);tri(-3*Math.PI/4)}else{tri(0);tri(Math.PI)}
-      }
-      c.restore();
-    });
+    const hs=handles(),on=h=>hDrag&&hDrag.h.key===h.key;
+    // 끌 수 있는 선 살짝 표시
+    c.save();c.setLineDash([6*u,6*u]);c.lineWidth=1.5*u;c.strokeStyle='rgba(255,46,126,.55)';
+    if(hDrag&&(hDrag.h.kind==='e'||hDrag.h.kind==='all')){const g=geoOf(),A=areaBox();c.beginPath();hDrag.h.ids.forEach((i,k)=>{const x=A.x+g.pts[i].x*A.w,y=A.y+g.pts[i].y*A.h;k?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
+    c.restore();
+    const arrows=(r,dirs)=>{c.fillStyle='#fff';const t=r*.42,q=r*.66;for(const a of dirs){c.save();c.rotate(a);c.beginPath();c.moveTo(q,0);c.lineTo(q-t,-t*.8);c.lineTo(q-t,t*.8);c.closePath();c.fill();c.restore()}};
+    for(const k of['v','ang','r','e','all','sz','ctr'])hs.filter(h=>h.kind===k).forEach(h=>{
+      const A=on(h);c.save();c.translate(h.x,h.y);c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8*u;c.lineWidth=2.5*u;c.strokeStyle='#fff';
+      if(k==='v'){const r=8.5*u;c.fillStyle=A?'#ff2e7e':'#fff';c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowColor='transparent';c.lineWidth=3*u;c.strokeStyle='#ff2e7e';c.stroke()}
+      else if(k==='ang'){const r=11*u;c.fillStyle=A?'#ff2e7e':'#fff';c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowColor='transparent';c.lineWidth=3*u;c.strokeStyle='#ff2e7e';c.stroke();c.rotate(h.a+Math.PI/2);c.fillStyle=A?'#fff':'#ff2e7e';arrows(r*1.15,[0,Math.PI]);}
+      else if(k==='all'){const r=15*u,bw=r*1.25,bh=r*3.4;c.rotate(Math.atan2(h.n.y,h.n.x)+Math.PI/2);c.fillStyle=A?'#ff2e7e':'#14161a';c.beginPath();c.roundRect?c.roundRect(-bw/2,-bh/2,bw,bh,bw/2):c.rect(-bw/2,-bh/2,bw,bh);c.fill();c.shadowColor='transparent';c.stroke();c.lineWidth=1.6*u;for(const d of[-1,0,1]){c.beginPath();c.moveTo(-bw*.22,d*bh*.18);c.lineTo(bw*.22,d*bh*.18);c.stroke()}}
+      else{const r=(k==='ctr'?16:13)*u;c.fillStyle=A?'#14161a':(k==='ctr'?'#14161a':'#ff2e7e');c.beginPath();c.arc(0,0,r,0,7);c.fill();c.shadowColor='transparent';c.stroke();
+        if(k==='e'){c.rotate(Math.atan2(h.n.y,h.n.x));arrows(r,[0,Math.PI])}else if(k==='r'){c.rotate(h.a);arrows(r,[0,Math.PI])}else if(k==='sz')arrows(r,[Math.PI/4,-3*Math.PI/4]);else arrows(r,[0,Math.PI/2,Math.PI,-Math.PI/2])}
+      c.restore()});
   }
   c.restore();
 }
@@ -431,7 +526,7 @@ function sync(){
   document.querySelector('.stage').dataset.mode=S.mode;document.querySelectorAll('.seg.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));$('even').hidden=$('undo').hidden=S.mode!=='cell';$('undo').disabled=!S.hist.some(h=>h.lay===S.lay);
   renderPick();renderTray();
   {const v=S.W+'x'+S.H,has=[...$('size').options].some(o=>o.value===v);if(has){$('size').value=v;if(document.activeElement!==$('cw')&&document.activeElement!==$('ch'))$('customWH').hidden=true}else{$('size').value='custom';$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H}}
-  document.querySelectorAll('#cshapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sil));$('skx').value=S.skx;$('sky').value=S.sky;$('skxv').textContent=(S.skx>0?'+':'')+S.skx;$('skyv').textContent=(S.sky>0?'+':'')+S.sky;$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
+  document.querySelectorAll('#cshapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sil));$('gap').value=S.gap;$('gapv').textContent=S.gap+'px';$('rad').value=S.rad;$('radv').textContent=S.rad+'px';
   document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));$('bgc').value=S.bg;
   const cell=S.cells[S.sel];
   $('selno').textContent=S.sel+1;$('selname').textContent=cell?cell.name:'';
@@ -460,7 +555,7 @@ async function put(files,start){
 let toastT=0;const status=t=>{$('status').textContent=t;const o=$('toast');if(!t){o.classList.remove('on');return}o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2600)};
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 function setTab(t){$('aside').dataset.tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
-document.querySelector('.seg.mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;hDrag=null;cv.style.cursor='';status(S.mode==='cell'?'칸 크기 조절 모드: 분홍 손잡이를 끌어 보세요.':'');sync()};
+document.querySelector('.seg.mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;hDrag=null;cv.style.cursor='';status(S.mode==='cell'?'칸 조절: 흰 점을 끌면 선이 기울고, 분홍 원은 선을 옮겨요.':'');sync()};
 $('even').onclick=()=>{S.hist.push({lay:S.lay,g:JSON.stringify(geoOf())});S.geo[S.lay]=initGeo(LAY[S.lay]);refit();sync()};
 $('undo').onclick=()=>{for(let i=S.hist.length-1;i>=0;i--)if(S.hist[i].lay===S.lay){S.geo[S.lay]=JSON.parse(S.hist.splice(i,1)[0].g);break}refit();sync()};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
@@ -474,12 +569,11 @@ function hit(p){silPath(hctx);if(!hctx.isPointInPath(p.x,p.y))return -1;const rs
 cv.addEventListener('pointerdown',e=>{
   const p=toCv(e);
   if(S.mode==='cell'){
-    const hs=curHandles(),rad=24*S.W/cv.getBoundingClientRect().width*(e.pointerType==='mouse'?1:1.4);
-    let h=null,bd=1e9;hs.forEach(x=>{const d=Math.hypot(x.x-p.x,x.y-p.y);if(d<bd){bd=d;h=x}});
+    const hs=handles(),rad=24*S.W/cv.getBoundingClientRect().width*(e.pointerType==='mouse'?1:1.4);
+    let h=null,bd=1e9;hs.forEach(x=>{const d=Math.hypot(x.x-p.x,x.y-p.y)*(x.kind==='v'||x.kind==='ang'?.85:1);if(d<bd){bd=d;h=x}});
     if(h&&bd<rad){
-      const geo=geoOf();S.hist.push({lay:S.lay,g:JSON.stringify(geo)});if(S.hist.length>40)S.hist.shift();
-      hDrag={kind:h.kind,ax:h.ax,v:h.v,v0:h.v,t:h.kind==='c'?0:(h.a+h.b)/2,es:h.es,p0:p,id:e.pointerId};
-      cv.setPointerCapture(e.pointerId);draw();return;
+      const g0=JSON.stringify(geoOf());S.hist.push({lay:S.lay,g:g0});if(S.hist.length>40)S.hist.shift();
+      hDrag={h,g0,p0:p,id:e.pointerId};cv.setPointerCapture(e.pointerId);draw();return;
     }
     const i=hit(p);if(i>=0){S.sel=i;sync()}return;
   }
@@ -494,17 +588,10 @@ cv.addEventListener('pointermove',e=>{
   if(S.mode==='cell'){
     const p=toCv(e);
     if(hDrag&&e.pointerId===hDrag.id){
-      const geo=geoOf();
-      if(hDrag.kind==='c'){const A=areaBox();geo.sz=clamp(Math.max(Math.abs(p.x-A.x-A.w/2)*2/A.w,Math.abs(p.y-A.y-A.h/2)*2/A.h),.2,.8)}
-      else{
-        const X=hDrag.ax==='x',T=(X?G().Wv:G().Hv)-gapPx(),[p0,p1]=X?['x0','x1']:['y0','y1'];
-        let lo=0,hi=1;for(const e of hDrag.es){const c=geo.cells[e.i];if(e.s)lo=Math.max(lo,c[p0]+MIN);else hi=Math.min(hi,c[p1]-MIN)}
-        const nv=clamp(hDrag.v0+((X?p.x-hDrag.p0.x:p.y-hDrag.p0.y)/T),lo,hi);
-        for(const e of hDrag.es)geo.cells[e.i][e.s?p1:p0]=nv;hDrag.v=nv;
-      }
+      const g=dragTo(hDrag.h,hDrag.g0,hDrag.p0,p);if(g)S.geo[S.lay]=g;
       refit();draw();return;
     }
-    if(e.pointerType==='mouse'){const rad=24*S.W/cv.getBoundingClientRect().width;const h=curHandles().find(h=>Math.hypot(h.x-p.x,h.y-p.y)<rad);cv.style.cursor=h?(h.ax==='x'?'col-resize':h.ax==='y'?'row-resize':'nwse-resize'):''}
+    if(e.pointerType==='mouse'){const rad=24*S.W/cv.getBoundingClientRect().width;const h=handles().find(h=>Math.hypot(h.x-p.x,h.y-p.y)<rad);cv.style.cursor=h?(h.kind==='ctr'||h.kind==='v'?'move':'grab'):''}
     return;
   }
   if(!pts.has(e.pointerId))return;
@@ -518,7 +605,7 @@ cv.addEventListener('pointermove',e=>{
   cell.ox+=p.x-q.x;cell.oy+=p.y-q.y;fix(cell,R);draw();
 });
 const up=e=>{
-  if(hDrag&&e.pointerId===hDrag.id){const last=S.hist[S.hist.length-1];if(last&&Math.abs(hDrag.v-hDrag.v0)<EPS&&hDrag.kind!=='c'&&last.g===JSON.stringify(geoOf()))S.hist.pop();hDrag=null;cv.style.cursor='';sync();return}
+  if(hDrag&&e.pointerId===hDrag.id){const last=S.hist[S.hist.length-1];if(last&&last.g===JSON.stringify(geoOf()))S.hist.pop();hDrag=null;cv.style.cursor='';sync();return}
   pts.delete(e.pointerId);if(pts.size<2)pinch=null;
   if(!pts.size){
     if(mv&&mv.out&&dropT>=0&&act!=null&&dropT!==act){[S.cells[act],S.cells[dropT]]=[S.cells[dropT],S.cells[act]];S.sel=dropT;refit();status('자리를 바꿨어요.')}
@@ -633,24 +720,31 @@ $('shuffle').onclick=()=>{const a=S.cells.filter(Boolean);for(let i=a.length-1;i
 // 패널
 // 칸 수 / 모양 고르기
 const lastShape={};
-function icon(L){
-  const w=44,h=Math.round(44*S.H/S.W);
-  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">`+layout(L,w,h,2.5,null).map(r=>`<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="1"${r.frame?' style="opacity:1;stroke:var(--panel);stroke-width:2"':''}/>`).join('')+'</svg>';
+function icon(L,id){
+  const w=44,h=Math.round(44*S.H/S.W),sil=S.sil,A=areaBox(w,h,sil),g=2.2;
+  const geo=(S.geo[id]&&S.geo[id].type)?S.geo[id]:initGeo(L),cs=cellsOf(L,geo,A,g),k='k'+(++iconN);
+  // 실루엣 모양을 SVG 경로로 (간단히)
+  const X=v=>(A.x+v*A.w).toFixed(1),Y=v=>(A.y+v*A.h).toFixed(1),G=g;
+  const sp=sil==='circle'?`<ellipse cx="${w/2}" cy="${h/2}" rx="${A.w/2-G}" ry="${A.h/2-G}"/>`:sil==='hex'?`<polygon points="${[[.5,0],[1,.25],[1,.75],[.5,1],[0,.75],[0,.25]].map(([a,b])=>X(a)+','+Y(b)).join(' ')}"/>`:
+    sil==='tri'?`<polygon points="${[[.5,0],[1,1],[0,1]].map(([a,b])=>X(a)+','+Y(b)).join(' ')}"/>`:sil==='heart'?`<path transform="translate(${A.x} ${A.y}) scale(${A.w/24} ${A.h/24})" d="M12 22C2 15 1 10 2 6.5 3.5 2 9 1.5 12 5.5 15 1.5 20.5 2 22 6.5 23 10 22 15 12 22z"/>`:
+    sil==='arch'?`<path d="M${X(0)} ${Y(1)}V${(A.y+A.w/2).toFixed(1)}A${A.w/2} ${A.w/2} 0 0 1 ${X(1)} ${(A.y+A.w/2).toFixed(1)}V${Y(1)}z"/>`:sil==='round'?`<rect x="${A.x+G}" y="${A.y+G}" width="${A.w-2*G}" height="${A.h-2*G}" rx="${Math.min(A.w,A.h)*.12}"/>`:`<rect x="0" y="0" width="${w}" height="${h}"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><clipPath id="${k}">${sp}</clipPath></defs><g clip-path="url(#${k})">`+cs.map(r=>`<polygon points="${r.poly.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}"${r.frame?' style="opacity:1;stroke:var(--panel);stroke-width:2"':''}/>`).join('')+'</g></svg>';
 }
+let iconN=0;
 let pickKey='';
 function renderPick(){
-  const cur=n(),key=S.lay+S.W+'x'+S.H;if(key===pickKey)return;pickKey=key;
+  const cur=n(),key=S.lay+S.W+'x'+S.H+S.sil;if(key===pickKey)return;pickKey=key;
   $('cnt').innerHTML=COUNTS.map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">${k===1?'1장':k+'칸'}</button>`).join('');
-  $('shapes').innerHTML=Object.entries(LAY).filter(([,L])=>L.n===cur).map(([id,L])=>`<button data-id="${id}" aria-pressed="${id===S.lay}">${icon(L)}<span>${L.t}</span></button>`).join('');
+  $('shapes').innerHTML=Object.entries(LAY).filter(([,L])=>L.n===cur).map(([id,L])=>`<button data-id="${id}" aria-pressed="${id===S.lay}">${icon(L,id)}<span>${L.t}</span></button>`).join('');
 }
 $('cnt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;lastShape[n()]=S.lay;S.lay=lastShape[k]||firstOf(k);refit();sync()};
 $('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lay=b.dataset.id;refit();sync()};
 function setSize(w,h){w=clamp(Math.round(w)||1080,100,6000);h=clamp(Math.round(h)||1080,100,6000);const f=w/S.W;S.cells.forEach(c=>{if(c){c.ox*=f;c.oy*=f}});S.W=w;S.H=h;refit();sync()}
 $('size').onchange=e=>{if(e.target.value==='custom'){$('customWH').hidden=false;$('cw').value=S.W;$('ch').value=S.H;$('cw').focus();return}$('customWH').hidden=true;const[w,h]=e.target.value.split('x').map(Number);setSize(w,h)};
 $('cw').onchange=$('ch').onchange=()=>setSize(+$('cw').value,+$('ch').value);
-$('cshapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sil=b.dataset.s;refit();sync()};
-$('skx').oninput=e=>{S.skx=+e.target.value;refit();sync()};$('sky').oninput=e=>{S.sky=+e.target.value;refit();sync()};
-$('skx').ondblclick=()=>{S.skx=0;refit();sync()};$('sky').ondblclick=()=>{S.sky=0;refit();sync()};
+const radial=()=>{for(const k in S.geo)if(S.geo[k]&&S.geo[k].type!=='graph')delete S.geo[k]};
+$('cshapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sil=b.dataset.s;radial();pickKey='';refit();sync()};
+$('combos').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sil=b.dataset.s;S.lay=b.dataset.l;radial();delete S.geo[S.lay];pickKey='';refit();sync()};
 $('gap').oninput=e=>{S.gap=+e.target.value;refit();sync()};
 $('rad').oninput=e=>{S.rad=+e.target.value;sync()};
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.bg=b.dataset.c;sync()});
