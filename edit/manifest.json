@@ -1,6 +1,6 @@
 {
- "name": "부분 모자이크",
- "short_name": "모자이크",
+ "name": "사진 수정",
+ "short_name": "사진 수정",
  "start_url": ".",
  "scope": "./",
  "display": "standalone",

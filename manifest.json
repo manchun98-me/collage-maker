@@ -1,7 +1,8 @@
 {
- "name": "콜라주 메이커",
- "short_name": "콜라주",
+ "name": "Jin의 사진 도구",
+ "short_name": "사진 도구",
  "start_url": ".",
+ "scope": "./",
  "display": "standalone",
  "background_color": "#f2f4f7",
  "theme_color": "#f2f4f7",

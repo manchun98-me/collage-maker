@@ -32,8 +32,8 @@ button,select,input{font:inherit;color:inherit}
 <style>
 .wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,32px) max(3vw,14px) 48px}
 .top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:16px}
-.top h1{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:700;margin-right:auto}
-.top a{color:var(--mute);font-size:14px;text-decoration:none;border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:700}
+.apps{display:flex;gap:4px;flex-wrap:wrap}.apps a{color:var(--mute);font-size:14px;text-decoration:none;padding:6px 10px;border-radius:999px}.apps a:hover{background:var(--soft)}.apps a[aria-current]{background:var(--ink);color:var(--panel)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.4;cursor:default}
@@ -66,7 +66,7 @@ button,select,input{font:inherit;color:inherit}
 <div class="wrap">
   <div class="top">
     <h1>PNG → JPG 변환</h1>
-    <a href="../">콜라주 메이커</a><a href="../mosaic/">부분 모자이크</a>
+    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/">사진 수정</a><a href="../png2jpg/" aria-current="page">PNG→JPG</a></nav>
   </div>
   <div class="main">
     <section>
@@ -112,7 +112,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
     <aside>
       <div class="card">
         <h2>변환 설정</h2>
-        <div class="field"><label for="q">JPG 화질 <b class="num" id="qv">92%</b></label><input id="q" type="range" min="50" max="100" value="92"><p class="hint" id="qh">높을수록 선명하고 용량이 커요. 90~95%면 눈으로 차이가 거의 없어요.</p></div>
+        <div class="field"><label for="q">JPG 화질 <b class="num" id="qv">95%</b></label><input id="q" type="range" min="50" max="100" value="95"><p class="hint" id="qh">높을수록 선명하고 용량이 커요. 90~95%면 눈으로 차이가 거의 없어요.</p></div>
         <div class="field"><label>투명한 부분 채울 색 <b>JPG는 투명 배경이 없어요</b></label>
           <div class="sws"><button class="sw" data-c="#ffffff" style="background:#fff" aria-label="흰색" aria-pressed="true"></button><button class="sw" data-c="#000000" style="background:#000" aria-label="검정" aria-pressed="false"></button><input type="color" id="bgc" value="#ffffff" aria-label="직접 고르기"></div></div>
         <div class="field"><label for="rs">크기</label>
@@ -146,13 +146,13 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='p-20261205-1';
+const VER='p-20261205-2';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const items=[];let uid=0,busy=false;
-const S={q:92,bg:'#ffffff',rs:0};
-try{const p=JSON.parse(localStorage.getItem('p2j')||'{}');for(const k of['q','bg','rs'])if(p[k]!=null)S[k]=p[k]}catch(e){}
-const persist=()=>{try{localStorage.setItem('p2j',JSON.stringify(S))}catch(e){}};
+const S={q:95,bg:'#ffffff',rs:0};
+try{const p=JSON.parse(localStorage.getItem('p2j2')||'{}');for(const k of['q','bg','rs'])if(p[k]!=null)S[k]=p[k]}catch(e){}
+const persist=()=>{try{localStorage.setItem('p2j2',JSON.stringify(S))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(b<10485760?2:1)+' MB';
 let toastT=0;const toast=t=>{const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2800)};
