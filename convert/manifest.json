@@ -1,6 +1,6 @@
 {
- "name": "PNG → JPG 변환",
- "short_name": "JPG 변환",
+ "name": "파일 변환",
+ "short_name": "변환",
  "start_url": ".",
  "scope": "./",
  "display": "standalone",

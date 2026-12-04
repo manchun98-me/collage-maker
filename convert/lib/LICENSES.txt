@@ -1,0 +1,5 @@
+Third-party libraries bundled here:
+- pdf.js (pdfjs-dist 4.10.38) - Apache-2.0 - https://github.com/mozilla/pdf.js
+- gifenc 1.0.3 - MIT - https://github.com/mattdesl/gifenc
+- gifuct-js 2.1.2 - MIT - https://github.com/matt-way/gifuct-js
+- mp4-muxer 5.2.2 - MIT - https://github.com/Vanilagy/mp4-muxer

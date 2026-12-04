@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>파일 변환</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="파일 변환">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 콜라주·사진 수정과 같은 집안의 조용한 작업 도구.
+   IDEA: 파일 묶음을 넣으면 원하는 형식으로 한 폴더에 담겨 나오는 변환 작업대.
+   PICTURE: 큰 놓기 영역 → 파일 썸네일 격자(진행 상태), 옆에 형식·설정·저장.
+   COLOUR/TYPE: 차가운 흰 바탕, 먹색, 핫핑크 하나. Noto Sans KR + 숫자 Space Grotesk.
+   LAYOUT: 위에 두 갈래(사진·PDF / 움짤·동영상), 왼쪽 목록, 오른쪽 설정. 760px 아래에서는 쌓임. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f7,#111317);--panel:light-dark(#ffffff,#1a1d23);--ink:light-dark(#14161a,#eef0f3);--mute:light-dark(#5d6470,#9aa2ae);--line:light-dark(#dde1e7,#2c3139);--acc:#ff2e7e;--soft:light-dark(#e4e8ee,#22262d);--ok:light-dark(#1f8a5b,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Space Grotesk","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,28px) max(3vw,14px) 48px}
+.top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:700}
+.apps{display:flex;gap:4px;flex-wrap:wrap}.apps a{color:var(--mute);font-size:14px;text-decoration:none;padding:6px 10px;border-radius:999px}.apps a:hover{background:var(--soft)}.apps a[aria-current]{background:var(--ink);color:var(--panel)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:14px;padding:5px;margin-bottom:16px;max-width:560px}
+.modes button{border:0;background:transparent;border-radius:10px;min-height:48px;cursor:pointer;font-weight:700;font-size:15px;color:var(--mute)}
+.modes button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--panel);padding:clamp(20px,4vw,36px);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.on{border-color:var(--acc)}.drop.on{background:light-dark(#fff0f6,#2a1a22)}
+.drop svg{width:150px;height:auto;margin-bottom:10px}
+.drop b{display:block;font-size:19px;margin-bottom:4px}.drop span{color:var(--mute);font-size:15px}
+.drop.mini{padding:14px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+.drop.mini svg{width:64px;margin:0}.drop.mini b{font-size:16px;margin:0}.drop.mini span{font-size:13px}
+.listh{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:18px 0 10px}
+.listh b{font-size:16px}.listh .num{color:var(--mute);font-size:14px;margin-right:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.it{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.it .th{aspect-ratio:1;background:repeating-conic-gradient(light-dark(#e9ecf1,#262a31) 0 25%,transparent 0 50%) 0 0/16px 16px;display:grid;place-items:center;position:relative}
+.it img{width:100%;height:100%;object-fit:contain;display:block}
+.it .ph{font-family:"Space Grotesk",sans-serif;font-weight:600;color:var(--mute);font-size:20px}
+.it .meta{padding:7px 9px 8px;font-size:12px;line-height:1.35}
+.it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:13px}
+.it .sz{color:var(--mute)}
+.it .st{position:absolute;left:7px;top:7px;font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(20,22,26,.78);color:#fff}
+.it.done .st{background:var(--ok)}.it.err .st{background:#c33}
+.it .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(20,22,26,.78);color:#fff;cursor:pointer;font-size:16px;line-height:1}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+</style>
+<div class="wrap">
+  <div class="top">
+    <h1>파일 변환</h1>
+    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/">사진 수정</a><a href="../convert/" aria-current="page">변환</a></nav>
+  </div>
+  <div class="modes" id="modes"><button data-m="a" aria-pressed="true">사진 · PDF 변환</button><button data-m="b" aria-pressed="false">움짤 · 동영상</button></div>
+
+<style>
+aside{display:grid;gap:12px;position:sticky;top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--mute)}
+.field+.field,.chips+.field,.field+.chips,.seg+.field,.field+.row{margin-top:14px}
+.field label,.field .lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.field label b,.field .lb b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+input[type=text],input[type=number],select{width:100%;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:42px;min-width:58px;padding:0 12px;cursor:pointer;font-size:14px;font-weight:600;font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg{display:grid;background:var(--soft);border-radius:11px;padding:4px;gap:4px}
+.seg.t2{grid-template-columns:1fr 1fr}.seg.t3{grid-template-columns:repeat(3,1fr)}
+.seg button{border:0;background:transparent;border-radius:8px;min-height:44px;cursor:pointer;font-size:13px;font-weight:500;color:var(--mute);padding:4px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sws{display:flex;gap:8px;align-items:center}
+.sw{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--panel);cursor:pointer}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.prog{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 8px}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.sum{font-size:14px;display:grid;gap:2px;margin-bottom:12px}
+.acts{display:grid;gap:8px}.acts .btn{width:100%;min-height:48px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.result img,.result video{max-width:100%;max-height:60vh;border-radius:8px;display:block;margin:0 auto 10px;background:repeating-conic-gradient(light-dark(#e9ecf1,#262a31) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.result .num{color:var(--mute);font-size:14px}
+.vprev video{width:100%;border-radius:12px;background:#000;max-height:50vh;display:block}
+.bar{display:none}
+@media(max-width:760px){
+  .wrap{padding:calc(10px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
+  .top h1{font-size:22px}.apps a{padding:5px 8px;font-size:13px}
+  .main{grid-template-columns:minmax(0,1fr)}aside{position:static}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .bar{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+  .bar .btn{min-height:50px;font-weight:700}
+}
+</style>
+  <!-- ===== A: 사진·PDF 변환 ===== -->
+  <div class="main" id="modeA">
+    <section>
+      <div class="drop" id="dropA" role="button" tabindex="0" aria-label="파일 추가">
+        <svg viewBox="0 0 160 70" aria-hidden="true"><g font-family="Space Grotesk,sans-serif" font-weight="600" font-size="11" text-anchor="middle"><rect x="4" y="12" width="40" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/><text x="24" y="32" fill="currentColor" fill-opacity=".55">PNG</text><text x="24" y="46" fill="currentColor" fill-opacity=".55">PDF</text><path d="M56 35h40m-6-6 6 6-6 6" fill="none" stroke="#ff2e7e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="76" y="28" fill="#ff2e7e" font-size="10">WEBP·GIF</text><rect x="108" y="12" width="44" height="46" rx="6" fill="#ff2e7e"/><text x="130" y="32" fill="#fff">JPG</text><text x="130" y="46" fill="#fff">PDF</text></g></svg>
+        <div><b>파일을 여기에 끌어다 놓거나 눌러서 고르세요</b><span>사진(JPG·PNG·WEBP·GIF·BMP·AVIF 등)과 PDF를 여러 개 한 번에</span></div>
+      </div>
+      <div class="listh" id="listh" hidden><b>파일 목록</b><span class="num" id="cnt"></span><button class="btn" id="clear">모두 지우기</button></div>
+      <div class="grid" id="grid"></div>
+      <p class="note">파일은 서버로 올라가지 않고 이 기기 안에서만 변환돼요. PDF는 페이지마다 한 장씩 나뉘어 들어가요.</p>
+    </section>
+    <aside>
+      <div class="card">
+        <h2>바꿀 형식</h2>
+        <div class="chips" id="ofmt"><button data-f="jpg">JPG</button><button data-f="png">PNG</button><button data-f="webp">WEBP</button><button data-f="bmp">BMP</button><button data-f="gif">GIF</button><button data-f="pdf">PDF</button></div>
+        <p class="hint" id="fhint"></p>
+        <div class="field" id="fq"><label for="q">화질 <b class="num" id="qv">95%</b></label><input id="q" type="range" min="50" max="100" value="95"></div>
+        <div class="field" id="fbg"><div class="lb">투명한 부분 채울 색 <b id="bgh"></b></div>
+          <div class="sws"><button class="sw" data-c="#ffffff" style="background:#fff" aria-label="흰색" aria-pressed="true"></button><button class="sw" data-c="#000000" style="background:#000" aria-label="검정" aria-pressed="false"></button><input type="color" id="bgc" value="#ffffff" aria-label="직접 고르기"></div></div>
+        <div class="field"><label for="rs">크기</label><select id="rs"><option value="0">원본 크기 그대로</option><option value="3840">긴 변 최대 3840px</option><option value="2560">긴 변 최대 2560px</option><option value="1920">긴 변 최대 1920px</option><option value="1280">긴 변 최대 1280px</option><option value="800">긴 변 최대 800px</option></select></div>
+        <div id="pdfOut">
+          <div class="field"><label for="pjoin">PDF 만들기</label><select id="pjoin"><option value="one">모든 사진을 PDF 한 개로 합치기</option><option value="each">사진마다 PDF 따로</option></select></div>
+          <div class="field"><label for="psize">페이지 크기</label><select id="psize"><option value="img">사진 크기 그대로</option><option value="a4">A4 (사진 방향에 맞춰 자동)</option></select></div>
+        </div>
+        <div class="field" id="fdpi" hidden><label for="dpi">PDF → 이미지 화질</label><select id="dpi"><option value="100">보통 (100dpi)</option><option value="150" selected>선명 (150dpi)</option><option value="300">아주 선명 (300dpi, 느림)</option></select></div>
+        <div class="field"><label for="fd">저장할 폴더 이름</label><input type="text" id="fd" maxlength="80" autocomplete="off"></div>
+      </div>
+      <div class="card">
+        <h2>변환·저장</h2>
+        <div class="prog" aria-hidden="true"><i id="pb"></i></div>
+        <div class="sum" id="sum"><span>파일을 넣으면 여기에 진행 상황이 보여요.</span></div>
+        <div class="acts">
+          <button class="btn pri" id="go" disabled>변환하기</button>
+          <button class="btn acc" id="saveOne" hidden>파일 받기</button>
+          <button class="btn acc" id="saveDir" hidden>폴더로 저장 (위치 고르기)</button>
+          <button class="btn" id="saveZip" hidden>ZIP으로 받기 (풀면 폴더)</button>
+          <button class="btn" id="saveShare" hidden>사진 앱에 저장</button>
+        </div>
+        <p class="hint" id="howto"></p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== B: 움짤·동영상 ===== -->
+  <div class="main" id="modeB" hidden>
+    <section>
+      <div class="seg t3" id="bmode" style="margin-bottom:14px"><button data-b="slide" aria-pressed="true">사진 여러 장 → 움짤·영상</button><button data-b="gif2mp4" aria-pressed="false">GIF → MP4</button><button data-b="vid2gif" aria-pressed="false">동영상 → GIF</button></div>
+      <div class="drop" id="dropB" role="button" tabindex="0"><svg viewBox="0 0 160 70" aria-hidden="true"><rect x="10" y="10" width="140" height="50" rx="8" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><g fill="#ff2e7e"><rect x="22" y="20" width="26" height="30" rx="3" opacity=".5"/><rect x="54" y="20" width="26" height="30" rx="3" opacity=".75"/><rect x="86" y="20" width="26" height="30" rx="3"/></g><path d="M122 25v20l16-10z" fill="currentColor" fill-opacity=".5"/></svg>
+        <div><b id="dbt">사진을 여러 장 고르세요</b><span id="dbs">고른 순서대로 이어져요</span></div></div>
+      <div class="listh" id="blisth" hidden><b>순서</b><span class="num" id="bcnt"></span><button class="btn" id="bsort">이름순 정렬</button><button class="btn" id="bclear">모두 지우기</button></div>
+      <div class="grid" id="bgrid"></div>
+      <div class="vprev" id="vprev" hidden><video id="vsrc" controls playsinline muted></video><div class="two" style="margin-top:8px"><button class="btn" id="vstart">지금 위치를 시작으로</button><span class="hint num" id="vinfo" style="align-self:center"></span></div></div>
+      <div class="result" id="result" hidden><div id="rbox"></div><p class="num" id="rinfo"></p><div class="two"><button class="btn acc" id="rsave">받기</button><button class="btn" id="rshare">사진 앱에 저장</button></div></div>
+    </section>
+    <aside>
+      <div class="card" id="bopt">
+        <h2>설정</h2>
+        <div id="o_out" class="field"><div class="lb">만들 형식</div><div class="seg t2" id="bout"><button data-o="gif" aria-pressed="true">GIF (움짤)</button><button data-o="mp4" aria-pressed="false">MP4 (동영상)</button></div></div>
+        <div id="o_sec" class="field"><label for="sec">한 장당 보여줄 시간 <b class="num" id="secv">1초</b></label><input id="sec" type="range" min="1" max="50" value="10"></div>
+        <div id="o_fit" class="field"><div class="lb">맞추는 방식</div><div class="seg t2" id="bfit"><button data-f="cover" aria-pressed="true">꽉 채우기</button><button data-f="contain" aria-pressed="false">전체 보이기</button></div></div>
+        <div id="o_size" class="field"><label for="bsize">크기 (긴 변)</label><select id="bsize"><option value="0">원본</option><option value="1080">1080px</option><option value="720" selected>720px</option><option value="480">480px</option><option value="320">320px</option></select></div>
+        <div id="o_start" class="field"><label for="vst">시작 <b class="num" id="vstv">0초</b></label><input id="vst" type="range" min="0" max="0" step=".1" value="0"></div>
+        <div id="o_len" class="field"><label for="vlen">길이 <b class="num" id="vlenv">5초</b></label><input id="vlen" type="range" min="1" max="15" step=".5" value="5"></div>
+        <div id="o_fps" class="field"><label for="fps">초당 장면 수 <b class="num" id="fpsv">10</b></label><input id="fps" type="range" min="5" max="25" value="10"><p class="hint">높을수록 부드럽지만 파일이 커져요.</p></div>
+        <div class="acts" style="margin-top:14px"><button class="btn pri" id="bgo" disabled>만들기</button></div>
+        <div class="prog" style="margin-top:12px"><i id="bpb"></i></div>
+        <p class="hint" id="bst"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="bar"><button class="btn" id="mAdd">＋ 파일 추가</button><button class="btn pri" id="mGo" disabled>변환하기</button></div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:9;background:rgba(20,22,26,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;max-width:calc(100vw - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){#toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
+</style>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="fileA" accept="image/*,.pdf,application/pdf" multiple hidden>
+<input type="file" id="fileB" hidden>
+
+<script type="module">
+const VER='v-20261205-1';
+try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtB=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(b<10485760?2:1)+' MB';
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const tick=()=>new Promise(r=>setTimeout(r,0));
+let toastT=0;const toast=t=>{const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),3000)};
+const pad=n=>String(n).padStart(2,'0');
+const stamp=()=>{const d=new Date();return`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`};
+const coarse=matchMedia('(pointer:coarse)').matches,canDir='showDirectoryPicker' in window;
+let media=null;const lib=async()=>media||(media=await import('./lib/media.mjs'));
+let pdfjs=null;async function pdflib(){if(!pdfjs){pdfjs=await import('./lib/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./lib/pdf.worker.min.mjs',location.href).href}return pdfjs}
+const S={fmt:'jpg',q:95,bg:'#ffffff',rs:0,mode:'a',b:'slide',bout:'gif',sec:10,fit:'cover',bsize:720,fps:10};
+try{const p=JSON.parse(localStorage.getItem('conv')||'{}');for(const k of['fmt','q','bg','rs'])if(p[k]!=null)S[k]=p[k]}catch(e){}
+const persist=()=>{try{localStorage.setItem('conv',JSON.stringify({fmt:S.fmt,q:S.q,bg:S.bg,rs:S.rs}))}catch(e){}};
+$('fd').value='변환_'+stamp();
+const folder=()=>($('fd').value.trim()||'변환_'+stamp()).replace(/[\\/:*?"<>|]/g,'_').replace(/^\.+/,'');
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+async function share(files){if(!navigator.canShare||!navigator.canShare({files})){toast('이 기기에서는 공유 저장을 할 수 없어요. 받기를 써 주세요.');return}try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')toast('공유하지 못했어요.')}}
+
+/* ================= 인코더 ================= */
+function flatten(c,bg){const o=mk(c.width,c.height),g=o.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o}
+const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+function bmp(c){
+  const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,row=Math.ceil(w*3/4)*4,size=54+row*h,buf=new ArrayBuffer(size),v=new DataView(buf),u=new Uint8Array(buf);
+  v.setUint16(0,0x4D42,true);v.setUint32(2,size,true);v.setUint32(10,54,true);v.setUint32(14,40,true);v.setInt32(18,w,true);v.setInt32(22,h,true);v.setUint16(26,1,true);v.setUint16(28,24,true);v.setUint32(34,row*h,true);v.setInt32(38,2835,true);v.setInt32(42,2835,true);
+  for(let y=0;y<h;y++){let o=54+(h-1-y)*row;for(let x=0;x<w;x++){const i=(y*w+x)*4;u[o++]=d[i+2];u[o++]=d[i+1];u[o++]=d[i]}}
+  return new Blob([buf],{type:'image/bmp'});
+}
+async function gifStill(c){const{GIFEncoder,quantize,applyPalette}=await lib();const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,p=quantize(d,256),idx=applyPalette(d,p),g=GIFEncoder();g.writeFrame(idx,c.width,c.height,{palette:p});g.finish();return new Blob([g.bytes()],{type:'image/gif'})}
+// PDF (사진은 JPEG로 넣음)
+function makePdf(pages,size){
+  const enc=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+  const parts=[],offs=[];let pos=0;const put=x=>{const u=typeof x==='string'?enc(x):x;parts.push(u);pos+=u.length};
+  const n=pages.length,obj=(i,body)=>{offs[i]=pos;put(`${i} 0 obj\n`);body();put('\nendobj\n')};
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' ');
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  pages.forEach((p,i)=>{
+    const pi=3+i*3,ci=pi+1,ii=pi+2;let pw,ph,dw,dh,dx,dy;
+    if(size==='a4'){const land=p.w>p.h;pw=land?841.89:595.28;ph=land?595.28:841.89;const m=24,k=Math.min((pw-2*m)/p.w,(ph-2*m)/p.h);dw=p.w*k;dh=p.h*k;dx=(pw-dw)/2;dy=(ph-dh)/2}
+    else{pw=p.w*.75;ph=p.h*.75;dw=pw;dh=ph;dx=0;dy=0}
+    const f=x=>x.toFixed(2),content=`q ${f(dw)} 0 0 ${f(dh)} ${f(dx)} ${f(dy)} cm /Im0 Do Q`;
+    obj(pi,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(pw)} ${f(ph)}] /Resources << /XObject << /Im0 ${ii} 0 R >> >> /Contents ${ci} 0 R >>`));
+    obj(ci,()=>{put(`<< /Length ${content.length} >>\nstream\n`);put(content);put('\nendstream')});
+    obj(ii,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`);put(p.jpg);put('\nendstream')});
+  });
+  const xref=pos,total=3+n*3;put(`xref\n0 ${total}\n0000000000 65535 f \n`);for(let i=1;i<total;i++)put(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+// ZIP (압축 없이 묶기)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+async function zip(dir,files,onp){
+  const enc=new TextEncoder(),parts=[],cd=[],d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);let off=0;
+  const entry=(ns,data)=>{const name=enc.encode(ns),crc=data.length?crc32(data):0,lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+    parts.push(lh.buffer,name,data);const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(38,ns.endsWith('/')?0x10:0,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,name);off+=30+name.length+data.length};
+  entry(dir+'/',new Uint8Array(0));let i=0;for(const f of files){entry(dir+'/'+f.name,new Uint8Array(await f.blob.arrayBuffer()));onp&&onp(++i/files.length)}
+  const cs=cd.reduce((s,p)=>s+p.byteLength,0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length+1,true);end.setUint16(10,files.length+1,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,end.buffer],{type:'application/zip'});
+}
+
+/* ================= A: 사진·PDF 변환 ================= */
+const items=[];let uid=0,busy=false,outputs=[];
+const FMT={jpg:{ext:'jpg',t:'사진에 가장 흔한 형식. 용량이 작아요. 투명 배경은 색으로 채워져요.'},png:{ext:'png',t:'화질 손실이 없고 투명 배경이 유지돼요. 용량은 커요.'},webp:{ext:'webp',t:'JPG보다 작으면서 투명 배경도 유지돼요. 웹에 올리기 좋아요.'},bmp:{ext:'bmp',t:'압축하지 않은 옛 형식이라 용량이 아주 커요.'},gif:{ext:'gif',t:'256색으로 줄어들어요. 사진보다는 그림·아이콘에 어울려요. (움짤은 위쪽 "움짤·동영상"에서)'},pdf:{ext:'pdf',t:'여러 사진을 문서 하나로 묶을 수 있어요.'}};
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+const baseName=n=>n.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'file';
+async function addA(files){
+  const list=[...files];let n=0,np=0;
+  for(const f of list){
+    if(isPdf(f)){try{const pj=await pdflib(),doc=await pj.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+        for(let p=1;p<=doc.numPages;p++){items.push({id:++uid,kind:'pdf',doc,page:p,file:f,name:`${baseName(f.name)}_p${String(p).padStart(3,'0')}`,size:0,st:'wait',url:null});n++}np++}
+      catch(e){console.error(e);toast(`PDF를 열지 못했어요: ${f.name}`)}}
+    else if(/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|tiff?|ico|svg)$/i.test(f.name)){items.push({id:++uid,kind:'img',file:f,name:baseName(f.name),size:f.size,st:'wait',url:URL.createObjectURL(f)});n++}
+  }
+  if(!n){toast('사진이나 PDF 파일만 넣을 수 있어요.');return}
+  dirty();renderA();toast(`${n}개를 추가했어요${np?` (PDF ${np}개는 페이지별로 나눴어요)`:''}.`);thumbs();
+}
+async function thumbs(){for(const it of items){if(it.kind==='pdf'&&!it.url){try{const pg=await it.doc.getPage(it.page),vp=pg.getViewport({scale:1}),k=220/Math.max(vp.width,vp.height),v=pg.getViewport({scale:k}),c=mk(Math.ceil(v.width),Math.ceil(v.height));c.getContext('2d').fillStyle='#fff';c.getContext('2d').fillRect(0,0,c.width,c.height);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;it.url=c.toDataURL('image/jpeg',.7);const el=document.querySelector(`#grid .it[data-id="${it.id}"] .th`);if(el)el.innerHTML=`<img src="${it.url}" alt="">`}catch(e){}}}}
+function dirty(){outputs=[];for(const it of items)if(it.st!=='wait'){it.st='wait';it.out=null;it.err=null}}
+const stL=it=>({wait:'대기',work:'변환 중',done:'완료',err:'실패'}[it.st]);
+function renderA(){
+  const n=items.length;$('listh').hidden=!n;$('dropA').classList.toggle('mini',n>0);
+  $('cnt').textContent=n?`${n}개`:'';$('fdpi').hidden=!items.some(i=>i.kind==='pdf');
+  $('grid').innerHTML=items.map(it=>`<div class="it ${it.st}" data-id="${it.id}"><div class="th">${it.url?`<img src="${it.url}" alt="" loading="lazy">`:`<span class="ph">${it.kind==='pdf'?'PDF '+it.page:'…'}</span>`}</div><span class="st">${stL(it)}</span>${busy?'':`<button class="x" data-x="${it.id}" aria-label="빼기">×</button>`}<div class="meta"><div class="nm" title="${esc(it.name)}">${esc(it.name)}</div><div class="sz num">${it.kind==='pdf'?'PDF '+it.page+'쪽':fmtB(it.size)}${it.outSize?' → '+fmtB(it.outSize):''}${it.err?' · '+esc(it.err):''}</div></div></div>`).join('');
+  summary();
+}
+$('grid').onclick=e=>{const x=e.target.closest('[data-x]');if(!x||busy)return;const i=items.findIndex(it=>it.id===+x.dataset.x);if(i>=0){if(items[i].kind==='img')URL.revokeObjectURL(items[i].url);items.splice(i,1);dirty();renderA()}};
+$('clear').onclick=()=>{if(busy)return;items.splice(0).forEach(it=>it.kind==='img'&&URL.revokeObjectURL(it.url));dirty();renderA()};
+function summary(){
+  const n=items.length,done=items.filter(i=>i.st==='done').length,err=items.filter(i=>i.st==='err').length,ready=outputs.length>0&&!busy;
+  $('go').disabled=$('mGo').disabled=!n||busy;$('go').textContent=busy?'변환 중…':ready?'다시 변환하기':`${S.fmt.toUpperCase()}로 변환하기`;$('mGo').textContent=$('go').textContent;
+  $('saveOne').hidden=!(ready&&outputs.length===1);$('saveDir').hidden=!(ready&&outputs.length>1&&canDir);$('saveZip').hidden=!(ready&&outputs.length>1);
+  $('saveShare').hidden=!(ready&&coarse&&navigator.canShare&&S.fmt!=='pdf'&&S.fmt!=='bmp');
+  $('pb').style.width=n?((done+err)/n*100)+'%':'0';
+  if(!n){$('sum').innerHTML='<span>파일을 넣으면 여기에 진행 상황이 보여요.</span>';$('howto').textContent='';return}
+  const outB=outputs.reduce((s,o)=>s+o.blob.size,0);
+  $('sum').innerHTML=`<span><b class="num">${done}</b> / <span class="num">${n}</span>개 완료${err?` · 실패 ${err}개`:''}</span>`+(ready?`<span class="num" style="color:var(--mute)">결과 파일 ${outputs.length}개 · ${fmtB(outB)}</span>`:'');
+  $('howto').textContent=!ready?'':outputs.length===1?`「${outputs[0].name}」 한 개가 만들어졌어요.`:canDir?`"폴더로 저장"을 누르고 위치를 고르면 그 안에 「${folder()}」 폴더가 새로 만들어져요.`:`ZIP을 받아 압축을 풀면 「${folder()}」 폴더가 나와요.`;
+}
+async function sourceCanvas(it){
+  let c;
+  if(it.kind==='pdf'){const pg=await it.doc.getPage(it.page),v=pg.getViewport({scale:+$('dpi').value/72});c=mk(Math.ceil(v.width),Math.ceil(v.height));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:v}).promise}
+  else{let im;try{im=await createImageBitmap(it.file)}catch(e){im=new Image();im.src=it.url;await im.decode()}c=mk(im.width||im.naturalWidth,im.height||im.naturalHeight);c.getContext('2d').drawImage(im,0,0);if(im.close)im.close()}
+  if(S.rs&&Math.max(c.width,c.height)>S.rs){const k=S.rs/Math.max(c.width,c.height);let cur=c;while(cur.width/2>=c.width*k){const n=mk(Math.round(cur.width/2),Math.round(cur.height/2)),g=n.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cur,0,0,n.width,n.height);cur=n}const o=mk(Math.round(c.width*k),Math.round(c.height*k)),g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cur,0,0,o.width,o.height);c=o}
+  return c;
+}
+let webpOk=null;async function webpSupported(){if(webpOk==null){const b=await toBlob(mk(2,2),'image/webp',.8);webpOk=!!b&&b.type==='image/webp'}return webpOk}
+async function encode(c,fmt){
+  const q=S.q/100;
+  if(fmt==='jpg')return toBlob(flatten(c,S.bg),'image/jpeg',q);
+  if(fmt==='png')return toBlob(c,'image/png');
+  if(fmt==='webp'){if(!(await webpSupported()))throw new Error('이 브라우저는 WEBP 저장을 못 해요');return toBlob(c,'image/webp',q)}
+  if(fmt==='bmp')return bmp(flatten(c,S.bg));
+  if(fmt==='gif')return gifStill(flatten(c,S.bg));
+}
+function uniq(list){const used=new Set();return list.map(o=>{const m=o.name.match(/^(.*?)(\.[^.]+)$/),b=m?m[1]:o.name,e=m?m[2]:'';let n=o.name,k=2;while(used.has(n.toLowerCase()))n=`${b} (${k++})${e}`;used.add(n.toLowerCase());return{...o,name:n}})}
+async function goA(){
+  if(busy||!items.length)return;busy=true;dirty();renderA();
+  const fmt=S.fmt,pdfPages=[],out=[];
+  if(fmt==='webp'&&!(await webpSupported())){busy=false;toast('이 브라우저(주로 아이폰 사파리)는 WEBP로 저장할 수 없어요. 크롬에서 해 보세요.');renderA();return}
+  for(const it of items){
+    it.st='work';const el=document.querySelector(`#grid .it[data-id="${it.id}"]`);if(el){el.className='it work';el.querySelector('.st').textContent='변환 중'}
+    try{
+      const c=await sourceCanvas(it);
+      if(fmt==='pdf'){const j=new Uint8Array(await (await toBlob(flatten(c,S.bg),'image/jpeg',S.q/100)).arrayBuffer());pdfPages.push({w:c.width,h:c.height,jpg:j,name:it.name});it.outSize=j.length}
+      else{const b=await encode(c,fmt);out.push({name:`${it.name}.${FMT[fmt].ext}`,blob:b});it.outSize=b.size}
+      it.st='done';
+    }catch(e){console.error(e);it.st='err';it.err=e.message&&e.message.length<40?e.message:'읽을 수 없음'}
+    if(el){el.className='it '+it.st;el.querySelector('.st').textContent=stL(it);el.querySelector('.sz').textContent=(it.kind==='pdf'?'PDF '+it.page+'쪽':fmtB(it.size))+(it.outSize?' → '+fmtB(it.outSize):'')+(it.err?' · '+it.err:'')}
+    $('pb').style.width=((items.indexOf(it)+1)/items.length*100)+'%';await tick();
+  }
+  if(fmt==='pdf'&&pdfPages.length){
+    const size=$('psize').value;
+    if($('pjoin').value==='one')out.push({name:folder()+'.pdf',blob:makePdf(pdfPages,size)});
+    else for(const p of pdfPages)out.push({name:p.name+'.pdf',blob:makePdf([p],size)});
+  }
+  outputs=uniq(out);busy=false;renderA();
+  const bad=items.filter(i=>i.st==='err').length;toast(bad?`${items.length-bad}개 변환, ${bad}개는 읽지 못했어요.`:`변환 완료! 결과 파일 ${outputs.length}개.`);
+}
+$('go').onclick=goA;
+$('mGo').onclick=()=>{if(S.mode==='b'){$('bgo').click();return}if(outputs.length)($('saveOne').hidden?$('saveZip'):$('saveOne')).scrollIntoView({behavior:'smooth',block:'center'});else goA()};
+$('saveOne').onclick=()=>{const o=outputs[0];if(coarse&&navigator.canShare&&o.blob.type.startsWith('image/'))share([new File([o.blob],o.name,{type:o.blob.type})]);else download(o.name,o.blob)};
+$('saveZip').onclick=async()=>{$('saveZip').disabled=true;try{const b=await zip(folder(),outputs,p=>$('pb').style.width=p*100+'%');download(folder()+'.zip',b);toast(`${folder()}.zip (${fmtB(b.size)})을 받았어요. 풀면 폴더가 나와요.`)}catch(e){toast('ZIP을 만들지 못했어요.')}$('saveZip').disabled=false};
+$('saveDir').onclick=async()=>{let root;try{root=await window.showDirectoryPicker({mode:'readwrite',id:'conv'})}catch(e){if(e.name!=='AbortError')toast('폴더 저장을 쓸 수 없어요. ZIP으로 받아 주세요.');return}
+  let nm=folder(),k=2;while(true){try{await root.getDirectoryHandle(nm);nm=`${folder()} (${k++})`}catch(e){break}}
+  try{const dir=await root.getDirectoryHandle(nm,{create:true});let i=0;for(const f of outputs){const fh=await dir.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f.blob);await w.close();$('pb').style.width=(++i/outputs.length*100)+'%'}toast(`「${nm}」 폴더에 ${outputs.length}개를 저장했어요.`)}
+  catch(e){toast('저장하지 못했어요. 다른 위치를 고르거나 ZIP으로 받아 주세요.')}};
+$('saveShare').onclick=()=>share(outputs.map(o=>new File([o.blob],o.name,{type:o.blob.type})));
+// 설정
+function uiA(){
+  document.querySelectorAll('#ofmt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.fmt));
+  $('fhint').textContent=FMT[S.fmt].t;$('fq').hidden=!['jpg','webp','pdf'].includes(S.fmt);$('fbg').hidden=['png','webp'].includes(S.fmt);$('pdfOut').hidden=S.fmt!=='pdf';
+  $('bgh').textContent=S.fmt==='gif'?'GIF':S.fmt==='bmp'?'BMP는 투명이 없어요':S.fmt==='pdf'?'PDF':'JPG는 투명이 없어요';
+  $('q').value=S.q;$('qv').textContent=S.q+'%';$('rs').value=String(S.rs);$('bgc').value=S.bg;
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.bg));persist();summary();
+}
+const changed=()=>{uiA();if(outputs.length){dirty();renderA();toast('설정이 바뀌어서 다시 변환해야 해요.')}};
+$('ofmt').onclick=e=>{const b=e.target.closest('button');if(b){S.fmt=b.dataset.f;changed()}};
+$('q').oninput=e=>{S.q=+e.target.value;$('qv').textContent=S.q+'%'};$('q').onchange=changed;
+$('rs').onchange=e=>{S.rs=+e.target.value;changed()};
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.bg=b.dataset.c;changed()});
+$('bgc').onchange=e=>{S.bg=e.target.value;changed()};
+for(const id of['pjoin','psize','dpi'])$(id).onchange=changed;$('fd').oninput=summary;
+
+/* ================= B: 움짤·동영상 ================= */
+const bimgs=[];let bvid=null,bgif=null,bres=null,bbusy=false;
+const BM={slide:{t:'사진을 여러 장 고르세요',s:'고른 순서대로 이어져요 · 나중에 이름순 정렬도 돼요',acc:'image/*',multi:true},gif2mp4:{t:'GIF(움짤) 파일 하나를 고르세요',s:'움직이는 GIF를 MP4 동영상으로 바꿔요',acc:'image/gif,.gif',multi:false},vid2gif:{t:'동영상 파일 하나를 고르세요',s:'MP4·MOV·WEBM 등에서 원하는 구간을 GIF로',acc:'video/*',multi:false}};
+function uiB(){
+  document.querySelectorAll('#bmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===S.b));
+  const m=BM[S.b];$('dbt').textContent=m.t;$('dbs').textContent=m.s;$('fileB').accept=m.acc;$('fileB').multiple=m.multi;
+  $('o_out').hidden=S.b!=='slide';$('o_sec').hidden=S.b!=='slide';$('o_fit').hidden=S.b!=='slide';
+  $('o_start').hidden=$('o_len').hidden=$('o_fps').hidden=S.b!=='vid2gif';
+  document.querySelectorAll('#bout button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===S.bout));
+  document.querySelectorAll('#bfit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.fit));
+  $('secv').textContent=(S.sec/10).toFixed(1).replace('.0','')+'초';$('fpsv').textContent=S.fps;
+  $('blisth').hidden=S.b!=='slide'||!bimgs.length;$('bgrid').hidden=S.b!=='slide';$('vprev').hidden=S.b!=='vid2gif'||!bvid;
+  $('dropB').classList.toggle('mini',(S.b==='slide'&&bimgs.length>0)||(S.b==='vid2gif'&&!!bvid)||(S.b==='gif2mp4'&&!!bgif));
+  if(S.b==='gif2mp4'&&bgif){$('dbt').textContent=bgif.name;$('dbs').textContent=`${bgif.frames.length}장면 · ${(bgif.dur/1000).toFixed(1)}초 · 다른 파일을 고르려면 누르세요`}
+  $('bgo').disabled=bbusy||!(S.b==='slide'?bimgs.length:S.b==='gif2mp4'?bgif:bvid);
+  $('bgo').textContent=bbusy?'만드는 중…':S.b==='slide'?(S.bout==='gif'?'GIF 만들기':'MP4 만들기'):S.b==='gif2mp4'?'MP4로 바꾸기':'GIF로 바꾸기';
+  $('mGo').disabled=$('bgo').disabled;$('mGo').textContent=$('bgo').textContent;
+}
+function renderB(){$('bcnt').textContent=bimgs.length?`${bimgs.length}장 · 약 ${(bimgs.length*S.sec/10).toFixed(1).replace('.0','')}초`:'';
+  $('bgrid').innerHTML=bimgs.map((b,i)=>`<div class="it" data-i="${i}"><div class="th"><img src="${b.url}" alt=""></div><span class="st">${i+1}</span><button class="x" data-x="${i}" aria-label="빼기">×</button><div class="meta"><div class="nm">${esc(b.file.name)}</div></div></div>`).join('');uiB()}
+$('bgrid').onclick=e=>{const x=e.target.closest('[data-x]');if(!x||bbusy)return;URL.revokeObjectURL(bimgs[+x.dataset.x].url);bimgs.splice(+x.dataset.x,1);renderB()};
+$('bsort').onclick=()=>{bimgs.sort((a,b)=>a.file.name.localeCompare(b.file.name,'ko',{numeric:true}));renderB()};
+$('bclear').onclick=()=>{if(bbusy)return;bimgs.splice(0).forEach(b=>URL.revokeObjectURL(b.url));renderB()};
+async function addB(files){
+  const list=[...files];if(!list.length)return;$('result').hidden=true;
+  if(S.b==='slide'){const ok=list.filter(f=>/^image\//.test(f.type));if(!ok.length){toast('사진 파일을 골라 주세요.');return}ok.forEach(f=>bimgs.push({file:f,url:URL.createObjectURL(f)}));renderB();toast(`${ok.length}장을 추가했어요.`)}
+  else if(S.b==='gif2mp4'){const f=list[0];try{await loadGif(f)}catch(e){console.error(e);toast('GIF를 읽지 못했어요.')}uiB()}
+  else{const f=list[0];if(!/^video\//.test(f.type)&&!/\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name)){toast('동영상 파일을 골라 주세요.');return}
+    if(bvid)URL.revokeObjectURL(bvid.url);bvid={file:f,url:URL.createObjectURL(f)};const v=$('vsrc');v.src=bvid.url;
+    v.onloadedmetadata=()=>{bvid.dur=v.duration;$('vst').max=Math.max(0,v.duration-.5).toFixed(1);$('vst').value=0;$('vlen').max=Math.min(15,Math.max(1,v.duration)).toFixed(1);$('vlen').value=Math.min(5,v.duration).toFixed(1);vlab();$('vinfo').textContent=`${v.videoWidth}×${v.videoHeight} · ${v.duration.toFixed(1)}초`};
+    v.onerror=()=>toast('이 동영상은 브라우저에서 열 수 없어요.');uiB()}
+}
+function vlab(){$('vstv').textContent=(+$('vst').value).toFixed(1)+'초';$('vlenv').textContent=(+$('vlen').value).toFixed(1).replace('.0','')+'초'}
+$('vst').oninput=()=>{vlab();$('vsrc').currentTime=+$('vst').value};$('vlen').oninput=vlab;
+$('vstart').onclick=()=>{$('vst').value=$('vsrc').currentTime.toFixed(1);vlab()};
+// GIF 읽기 (장면 합성)
+async function loadGif(f){
+  const{parseGIF,decompressFrames}=await lib(),gif=parseGIF(await f.arrayBuffer()),fr=decompressFrames(gif,true);if(!fr.length)throw new Error('no frames');
+  const W=gif.lsd.width,H=gif.lsd.height,c=mk(W,H),g=c.getContext('2d'),frames=[];let dur=0,prev=null;
+  for(const f of fr){
+    const{dims:d}=f;if(prev&&prev.disposalType===2)g.clearRect(prev.dims.left,prev.dims.top,prev.dims.width,prev.dims.height);
+    const save=f.disposalType===3?g.getImageData(0,0,W,H):null;
+    const p=mk(d.width,d.height);p.getContext('2d').putImageData(new ImageData(f.patch,d.width,d.height),0,0);g.drawImage(p,d.left,d.top);
+    const snap=mk(W,H);snap.getContext('2d').drawImage(c,0,0);const delay=Math.max(20,f.delay||100);frames.push({c:snap,delay});dur+=delay;
+    if(save)g.putImageData(save,0,0);prev=f;
+  }
+  bgif={name:f.name,frames,dur,W,H};
+}
+// MP4 만들기 (WebCodecs)
+async function mp4(frames,W,H,onp){
+  if(!('VideoEncoder' in window))throw new Error('이 브라우저는 MP4 만들기를 지원하지 않아요. 크롬·엣지·최신 사파리에서 해 보세요.');
+  const{Muxer,ArrayBufferTarget}=await lib();W-=W%2;H-=H%2;
+  let codec=null;for(const c of['avc1.640033','avc1.640028','avc1.4d0028','avc1.42001f']){try{const s=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:4e6});if(s.supported){codec=c;break}}catch(e){}}
+  if(!codec)throw new Error('이 크기의 MP4를 만들 수 없어요. 크기를 줄여 보세요.');
+  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});let err=null;
+  const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{err=e}});
+  enc.configure({codec,width:W,height:H,bitrate:Math.min(8e6,Math.max(1.5e6,W*H*4)),framerate:30});
+  const c=mk(W,H),g=c.getContext('2d');let t=0;
+  // 긴 장면은 0.5초마다 같은 그림을 다시 넣어 재생기 호환성을 높임
+  for(let i=0;i<frames.length;i++){const f=frames[i];g.fillStyle='#000';g.fillRect(0,0,W,H);f.draw(g,W,H);let left=f.ms;let first=true;
+    while(left>0){const d=Math.min(left,500),vf=new VideoFrame(c,{timestamp:Math.round(t*1000),duration:Math.round(d*1000)});enc.encode(vf,{keyFrame:t===0||(first&&i%15===0)});vf.close();t+=d;left-=d;first=false;if(enc.encodeQueueSize>8)await new Promise(r=>setTimeout(r,5))}
+    onp&&onp((i+1)/frames.length);if(err)throw err;await tick()}
+  await enc.flush();if(err)throw err;muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});
+}
+async function gif(frames,W,H,onp){
+  const{GIFEncoder,quantize,applyPalette}=await lib(),enc=GIFEncoder(),c=mk(W,H),g=c.getContext('2d',{willReadFrequently:true});
+  for(let i=0;i<frames.length;i++){const f=frames[i];g.fillStyle='#fff';g.fillRect(0,0,W,H);f.draw(g,W,H);const d=g.getImageData(0,0,W,H).data,p=quantize(d,256),idx=applyPalette(d,p);enc.writeFrame(idx,W,H,{palette:p,delay:f.ms,repeat:0});onp&&onp((i+1)/frames.length);await tick()}
+  enc.finish();return new Blob([enc.bytes()],{type:'image/gif'});
+}
+function outSize(w,h,lim){if(lim&&Math.max(w,h)>lim){const k=lim/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}return[w-w%2||2,h-h%2||2]}
+async function goB(){
+  if(bbusy)return;bbusy=true;uiB();$('result').hidden=true;const st=$('bst'),pb=$('bpb'),onp=p=>pb.style.width=p*100+'%';pb.style.width='0';
+  try{
+    let blob,name,frames,W,H,kind;
+    if(S.b==='slide'){
+      st.textContent='사진 불러오는 중…';const bms=[];for(const b of bimgs){try{bms.push(await createImageBitmap(b.file))}catch(e){const im=new Image();im.src=b.url;await im.decode();bms.push(im)}}
+      const w0=bms[0].width||bms[0].naturalWidth,h0=bms[0].height||bms[0].naturalHeight;[W,H]=outSize(w0,h0,S.bsize);const ms=S.sec*100;
+      frames=bms.map(im=>({ms,draw:(g,W,H)=>{const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,k=S.fit==='cover'?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih);if(S.fit==='contain'){g.fillStyle='#000';g.fillRect(0,0,W,H)}g.imageSmoothingQuality='high';g.drawImage(im,(W-iw*k)/2,(H-ih*k)/2,iw*k,ih*k)}}));
+      kind=S.bout;name=`slideshow_${stamp()}.${kind}`;
+    }else if(S.b==='gif2mp4'){
+      [W,H]=outSize(bgif.W,bgif.H,S.bsize);frames=bgif.frames.map(f=>({ms:f.delay,draw:(g,W,H)=>{g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';g.drawImage(f.c,0,0,W,H)}}));kind='mp4';name=bgif.name.replace(/\.[^.]+$/,'')+'.mp4';
+    }else{
+      const v=$('vsrc'),start=+$('vst').value,len=Math.min(+$('vlen').value,(bvid.dur||0)-start),fps=S.fps,n=Math.max(1,Math.min(400,Math.round(len*fps)));[W,H]=outSize(v.videoWidth,v.videoHeight,S.bsize||640);
+      st.textContent='장면 뽑는 중…';frames=[];v.pause();
+      for(let i=0;i<n;i++){v.currentTime=start+i/fps;await new Promise(r=>{const h=()=>{v.removeEventListener('seeked',h);r()};v.addEventListener('seeked',h);setTimeout(h,1500)});const c=mk(W,H);c.getContext('2d').drawImage(v,0,0,W,H);frames.push({ms:Math.round(1000/fps),draw:(g,W,H)=>g.drawImage(c,0,0,W,H)});onp((i+1)/n*.5);await tick()}
+      kind='gif';name=bvid.file.name.replace(/\.[^.]+$/,'')+'.gif';
+    }
+    st.textContent=kind==='gif'?'GIF 만드는 중…':'MP4 만드는 중…';
+    blob=kind==='gif'?await gif(frames,W,H,p=>onp(S.b==='vid2gif'?.5+p/2:p)):await mp4(frames,W,H,onp);
+    bres={name,blob};const url=URL.createObjectURL(blob);
+    $('rbox').innerHTML=kind==='gif'?`<img src="${url}" alt="결과 GIF">`:`<video src="${url}" controls playsinline loop autoplay muted></video>`;
+    $('rinfo').textContent=`${name} · ${W}×${H} · ${fmtB(blob.size)}`;$('rshare').hidden=!(coarse&&navigator.canShare);$('result').hidden=false;st.textContent='완료! 아래에서 받으세요.';$('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(e){console.error(e);st.textContent=e.message||'만들지 못했어요.';toast(e.message||'만들지 못했어요.')}
+  bbusy=false;uiB();
+}
+$('bgo').onclick=goB;
+$('rsave').onclick=()=>bres&&download(bres.name,bres.blob);
+$('rshare').onclick=()=>bres&&share([new File([bres.blob],bres.name,{type:bres.blob.type})]);
+$('bmode').onclick=e=>{const b=e.target.closest('button');if(b&&!bbusy){S.b=b.dataset.b;$('result').hidden=true;if(S.b==='vid2gif'&&$('bsize').value==='0')$('bsize').value='480';uiB()}};
+$('bout').onclick=e=>{const b=e.target.closest('button');if(b){S.bout=b.dataset.o;uiB()}};
+$('bfit').onclick=e=>{const b=e.target.closest('button');if(b){S.fit=b.dataset.f;uiB()}};
+$('sec').oninput=e=>{S.sec=+e.target.value;renderB()};$('fps').oninput=e=>{S.fps=+e.target.value;uiB()};$('bsize').onchange=e=>{S.bsize=+e.target.value};
+
+/* ================= 공통: 파일 넣기 ================= */
+function setMode(m){S.mode=m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('modeA').hidden=m!=='a';$('modeB').hidden=m!=='b';if(m==='a')summary();else uiB()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+const pickA=()=>{if(!busy)$('fileA').click()},pickB=()=>{if(!bbusy)$('fileB').click()};
+$('dropA').onclick=pickA;$('dropB').onclick=pickB;$('mAdd').onclick=()=>S.mode==='a'?pickA():pickB();
+for(const id of['dropA','dropB'])$(id).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(id).click()}};
+$('fileA').onchange=e=>{addA(e.target.files);e.target.value=''};$('fileB').onchange=e=>{addB(e.target.files);e.target.value=''};
+let dc=0;const dz=()=>S.mode==='a'?$('dropA'):$('dropB');
+document.addEventListener('dragenter',e=>{e.preventDefault();dc++;dz().classList.add('on')});
+document.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;dz().classList.remove('on')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();dc=0;dz().classList.remove('on');if(!e.dataTransfer.files.length)return;S.mode==='a'?(!busy&&addA(e.dataTransfer.files)):(!bbusy&&addB(e.dataTransfer.files))});
+document.addEventListener('paste',e=>{const fs=[...((e.clipboardData||{}).files||[])];if(fs.length)S.mode==='a'?addA(fs):addB(fs)});
+if(location.hash==='#video')setMode('b');
+uiA();renderA();uiB();
+</script>
+</body>
+</html>

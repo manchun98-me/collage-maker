@@ -61,7 +61,7 @@ button,select,input{font:inherit;color:inherit}
 <div class="app">
   <div class="top">
     <h1>사진 수정</h1>
-    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/" aria-current="page">사진 수정</a><a href="../png2jpg/">PNG→JPG</a></nav>
+    <nav class="apps" aria-label="다른 앱"><a href="../">홈</a><a href="../collage/">콜라주</a><a href="../edit/" aria-current="page">사진 수정</a><a href="../convert/">변환</a></nav>
     <button class="btn dkonly" id="open">사진 열기</button>
     <button class="btn acc dkonly" id="save" disabled>저장</button>
   </div>
@@ -291,7 +291,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='e-20261205-2';
+const VER='e-20261205-3';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
