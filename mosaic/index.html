@@ -135,8 +135,8 @@ select{min-height:44px;border:1px solid var(--line);background:var(--panel);bord
           <button data-f="mosaic" aria-pressed="true">모자이크</button>
           <button data-f="blur" aria-pressed="false">블러</button>
         </div>
-        <div class="field"><label for="lvl">강도 <b class="num" id="lvlv">6</b></label><input id="lvl" type="range" min="1" max="20" value="6"></div>
-        <div class="preview"><canvas id="pv" width="56" height="56"></canvas><span id="pvt">새로 칠하는 부분에 이 강도가 적용돼요. 이미 칠한 부분은 그대로예요.</span></div>
+        <div class="field"><label for="lvl">강도 <b class="num" id="lvlv">5</b></label><input id="lvl" type="range" min="1" max="30" value="5"></div>
+        <div class="preview"><canvas id="pv" width="56" height="56"></canvas><span id="pvt">칠하는 동안은 흰색으로 표시되고, 손을 떼면 이 강도로 모자이크돼요. 이미 한 부분은 그대로예요.</span></div>
       </div>
       <div class="card">
         <div class="row"><button class="btn" id="undo" disabled>↶ 되돌리기</button><button class="btn" id="redo" disabled>↷ 다시</button></div>
@@ -171,17 +171,17 @@ select{min-height:44px;border:1px solid var(--line);background:var(--panel);bord
 {
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
-const S={tool:'brush',fx:'mosaic',lvl:6,size:25,s:1,tx:0,ty:0,showOrig:false,name:'image'};
+const S={tool:'brush',fx:'mosaic',lvl:5,size:25,s:1,tx:0,ty:0,showOrig:false,name:'image'};
 let orig=null,work=null,wctx=null,base=null,mask=null,tmp=null,IW=0,IH=0;
 const fxCache=new Map(),undo=[],redo=[];
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const maxDim=()=>Math.max(IW,IH)||1000;
-const blockPx=l=>Math.max(3,Math.round(maxDim()*(.004+l*.0028)));
+const blockPx=l=>Math.max(2,Math.round(maxDim()*.0018*l));
 const brushPx=v=>Math.max(4,Math.round(maxDim()*v/100*.2));
 let toastT=0;function status(t){const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2600);$('status').textContent=t}
-try{const p=JSON.parse(localStorage.getItem('mosaic-set')||'{}');for(const k of['tool','fx','lvl','size'])if(p[k]!=null)S[k]=p[k]}catch(e){}
-const persist=()=>{try{localStorage.setItem('mosaic-set',JSON.stringify({tool:S.tool,fx:S.fx,lvl:S.lvl,size:S.size}))}catch(e){}};
+try{const p=JSON.parse(localStorage.getItem('mosaic-set2')||'{}');for(const k of['tool','fx','lvl','size'])if(p[k]!=null)S[k]=p[k]}catch(e){}
+const persist=()=>{try{localStorage.setItem('mosaic-set2',JSON.stringify({tool:S.tool,fx:S.fx,lvl:S.lvl,size:S.size}))}catch(e){}};
 
 // 효과 이미지(전체 크기) 만들기 — 블록이 사진 전체에 같은 격자로 맞춰짐
 function effect(type,l,src){
@@ -213,11 +213,12 @@ function render(){
   ctx.imageSmoothingEnabled=S.s<2;ctx.imageSmoothingQuality='high';
   ctx.shadowColor='rgba(0,0,0,.18)';ctx.shadowBlur=18/S.s;ctx.fillStyle='#fff';ctx.fillRect(0,0,IW,IH);ctx.shadowColor='transparent';
   ctx.drawImage(S.showOrig?orig:work,0,0);
+  if(stroke&&!shape){ctx.globalAlpha=.55;ctx.drawImage(mask,0,0);ctx.globalAlpha=1}
   ctx.setTransform(d,0,0,d,0,0);
   if(shape){
     const a=toScr(shape.a),b=toScr(shape.b),x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);
-    ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.strokeStyle='#ff2e7e';ctx.fillStyle='rgba(255,46,126,.14)';ctx.beginPath();
-    if(S.tool==='ellipse')ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);else ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.strokeStyle='#ff2e7e';ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();
+    if(stroke&&stroke.tool==='ellipse')ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);else ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();ctx.setLineDash([]);
   }
   if(hover&&(S.tool==='brush'||S.tool==='erase')&&!pan){
     const p=toScr(hover),r=brushPx(S.size)/2*S.s;
@@ -239,7 +240,7 @@ async function openFile(f){
   const lim=matchMedia('(pointer:coarse)').matches?3000:5000;
   let w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,lim/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);
   IW=w;IH=h;orig=mk(w,h);const oc=orig.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(img,0,0,w,h);
-  work=mk(w,h);wctx=work.getContext('2d');wctx.drawImage(orig,0,0);base=mk(w,h);mask=mk(w,h);tmp=mk(w,h);
+  work=mk(w,h);wctx=work.getContext('2d');wctx.drawImage(orig,0,0);mask=mk(w,h);tmp=mk(w,h);
   fxCache.clear();undo.length=0;redo.length=0;S.name=(f.name||'image').replace(/\.[^.]+$/,'');
   $('empty').hidden=true;$('zoombar').hidden=false;fit();ui();
   status(sc<1?`큰 사진이라 ${w}×${h}로 줄여서 열었어요.`:`${w}×${h} 사진을 열었어요.`);
@@ -253,40 +254,36 @@ document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();view.classList.remove('drag');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f)openFile(f)});
 document.addEventListener('paste',e=>{const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));if(it)openFile(it.getAsFile())});
 
-// 칠하기: 시작할 때 전체 복사본(base)을 두고, 마스크로 칠한 곳만 효과/원본을 합성
+// 칠하기: 누르고 있는 동안은 마스크(반투명 흰색)만 그리고, 손을 떼면 그 영역에 효과 적용
 let stroke=null;
 function srcFor(){return S.tool==='erase'?orig:effect(S.fx,S.lvl)}
 function grow(bb,x0,y0,x1,y1){bb.x0=Math.min(bb.x0,x0);bb.y0=Math.min(bb.y0,y0);bb.x1=Math.max(bb.x1,x1);bb.y1=Math.max(bb.y1,y1)}
-function compose(x0,y0,x1,y1){
-  x0=clamp(Math.floor(x0),0,IW);y0=clamp(Math.floor(y0),0,IH);x1=clamp(Math.ceil(x1),0,IW);y1=clamp(Math.ceil(y1),0,IH);
-  const w=x1-x0,h=y1-y0;if(w<=0||h<=0)return;
-  const t=tmp.getContext('2d');t.clearRect(x0,y0,w,h);t.drawImage(stroke.src,x0,y0,w,h,x0,y0,w,h);
-  t.globalCompositeOperation='destination-in';t.drawImage(mask,x0,y0,w,h,x0,y0,w,h);t.globalCompositeOperation='source-over';
-  wctx.clearRect(x0,y0,w,h);wctx.drawImage(base,x0,y0,w,h,x0,y0,w,h);
-  wctx.drawImage(tmp,x0,y0,w,h,x0,y0,w,h);
-}
 function begin(p){
-  const bc=base.getContext('2d');bc.clearRect(0,0,IW,IH);bc.drawImage(work,0,0);
-  const m=mask.getContext('2d');m.clearRect(0,0,IW,IH);
-  stroke={src:srcFor(),bb:{x0:1e9,y0:1e9,x1:-1e9,y1:-1e9},last:p,moved:false};
+  mask.getContext('2d').clearRect(0,0,IW,IH);
+  stroke={bb:{x0:1e9,y0:1e9,x1:-1e9,y1:-1e9},last:p,tool:S.tool};
   if(S.tool==='brush'||S.tool==='erase')dab(p,p);else shape={a:p,b:p};
 }
 function dab(a,b){
   const m=mask.getContext('2d'),r=brushPx(S.size)/2;
-  m.lineCap='round';m.lineJoin='round';m.lineWidth=r*2;m.strokeStyle='#000';m.beginPath();m.moveTo(a.x,a.y);m.lineTo(b.x+.01,b.y);m.stroke();
-  const x0=Math.min(a.x,b.x)-r-2,y0=Math.min(a.y,b.y)-r-2,x1=Math.max(a.x,b.x)+r+2,y1=Math.max(a.y,b.y)+r+2;
-  grow(stroke.bb,x0,y0,x1,y1);compose(x0,y0,x1,y1);draw();
+  m.lineCap='round';m.lineJoin='round';m.lineWidth=r*2;m.strokeStyle='#fff';m.beginPath();m.moveTo(a.x,a.y);m.lineTo(b.x+.01,b.y);m.stroke();
+  grow(stroke.bb,Math.min(a.x,b.x)-r-2,Math.min(a.y,b.y)-r-2,Math.max(a.x,b.x)+r+2,Math.max(a.y,b.y)+r+2);draw();
 }
 function finish(cancel){
   if(!stroke)return;
+  const m=mask.getContext('2d');
   if(shape&&!cancel){
     const x0=Math.min(shape.a.x,shape.b.x),y0=Math.min(shape.a.y,shape.b.y),x1=Math.max(shape.a.x,shape.b.x),y1=Math.max(shape.a.y,shape.b.y);
-    if((x1-x0)*S.s>4&&(y1-y0)*S.s>4){const m=mask.getContext('2d');m.fillStyle='#000';m.beginPath();if(S.tool==='ellipse')m.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7);else m.rect(x0,y0,x1-x0,y1-y0);m.fill();grow(stroke.bb,x0-1,y0-1,x1+1,y1+1);compose(x0-1,y0-1,x1+1,y1+1)}
+    if((x1-x0)*S.s>4&&(y1-y0)*S.s>4){m.fillStyle='#fff';m.beginPath();if(stroke.tool==='ellipse')m.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7);else m.rect(x0,y0,x1-x0,y1-y0);m.fill();grow(stroke.bb,x0-1,y0-1,x1+1,y1+1)}
   }
   const bb=stroke.bb,x=clamp(Math.floor(bb.x0),0,IW),y=clamp(Math.floor(bb.y0),0,IH),w=clamp(Math.ceil(bb.x1),0,IW)-x,h=clamp(Math.ceil(bb.y1),0,IH)-y;
-  if(cancel&&w>0&&h>0){wctx.clearRect(x,y,w,h);wctx.drawImage(base,x,y,w,h,x,y,w,h)}
-  else if(w>0&&h>0){undo.push({x,y,before:base.getContext('2d').getImageData(x,y,w,h)});if(undo.length>30)undo.shift();redo.length=0}
-  stroke=null;shape=null;ui();draw();
+  if(!cancel&&w>0&&h>0){
+    undo.push({x,y,before:wctx.getImageData(x,y,w,h)});if(undo.length>30)undo.shift();redo.length=0;
+    const src=stroke.tool==='erase'?orig:effect(S.fx,S.lvl),t=tmp.getContext('2d');
+    t.clearRect(x,y,w,h);t.drawImage(src,x,y,w,h,x,y,w,h);
+    t.globalCompositeOperation='destination-in';t.drawImage(mask,x,y,w,h,x,y,w,h);t.globalCompositeOperation='source-over';
+    wctx.drawImage(tmp,x,y,w,h,x,y,w,h);
+  }
+  m.clearRect(0,0,IW,IH);stroke=null;shape=null;ui();draw();
 }
 function swapState(from,to){const e=from.pop();if(!e)return;const now=wctx.getImageData(e.x,e.y,e.before.width,e.before.height);wctx.putImageData(e.before,e.x,e.y);to.push({x:e.x,y:e.y,before:now});ui();draw()}
 const doUndo=()=>{if(!stroke)swapState(undo,redo)},doRedo=()=>{if(!stroke)swapState(redo,undo)};
@@ -362,7 +359,7 @@ $('fmt').onchange=e=>{$('fmtm').value=e.target.value};$('fmtm').onchange=e=>{$('
 const sw=mk(56,56);{const g=sw.getContext('2d'),gr=g.createLinearGradient(0,0,56,56);gr.addColorStop(0,'#ff8a5c');gr.addColorStop(.5,'#ff2e7e');gr.addColorStop(1,'#4f7cff');g.fillStyle=gr;g.fillRect(0,0,56,56);g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(22,22,12,0,7);g.fill();g.fillStyle='#14161a';g.fillRect(30,34,18,10)}
 function preview(){
   const p=$('pv').getContext('2d');p.clearRect(0,0,56,56);
-  const l=S.lvl,b=Math.max(2,Math.round(56*(.004+l*.0028)*2.2));
+  const l=S.lvl,b=Math.max(2,Math.round(56*.0018*l*3));
   if(S.fx==='mosaic'){const w=Math.ceil(56/b),s=mk(w,w),sc=s.getContext('2d');sc.drawImage(sw,0,0,w*b,w*b,0,0,w,w);p.imageSmoothingEnabled=false;p.drawImage(s,0,0,w*b,w*b)}
   else{const f=Math.max(1,b/1.6),s=mk(Math.max(1,Math.round(56/f)),Math.max(1,Math.round(56/f)));s.getContext('2d').drawImage(sw,0,0,s.width,s.height);p.imageSmoothingEnabled=true;p.drawImage(s,0,0,56,56)}
 }
