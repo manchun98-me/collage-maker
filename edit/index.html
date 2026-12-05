@@ -154,6 +154,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
         <h2>효과</h2>
         <div class="seg t2" id="fx"><button data-f="mosaic" aria-pressed="true">모자이크</button><button data-f="blur" aria-pressed="false">블러</button></div>
         <div class="field"><label for="lvl">강도 <b class="num" id="lvlv">4</b></label><input id="lvl" type="range" min="1" max="30" value="4"></div>
+        <label id="natw" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="nat" checked style="width:20px;height:20px;accent-color:var(--acc)">자연스럽게 <span style="color:var(--mute);font-size:13px">블록 단위로 맞추고 사진 질감 살리기</span></label>
         <div class="preview"><canvas id="pv" width="52" height="52"></canvas><span>칠하는 동안은 흰색으로 표시되고, 손을 떼면 적용돼요.</span></div>
       </div>
 
@@ -291,12 +292,12 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='e-20261205-5';
+const VER='e-20261205-6';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
 const ADJ0={exp:0,bri:0,con:0,sat:0,tmp:0,hue:0};
-const S={panel:'brush',tool:'brush',fx:'mosaic',lvl:4,size:12,s:1,tx:0,ty:0,showOrig:false,name:'image',adj:{...ADJ0},ladj:{...ADJ0},target:'all',
+const S={panel:'brush',tool:'brush',fx:'mosaic',nat:true,lvl:4,size:12,s:1,tx:0,ty:0,showOrig:false,name:'image',adj:{...ADJ0},ladj:{...ADJ0},target:'all',
   ratio:'free',angle:0,lock:true,stool:'brush',smode:'add',ssize:40,tol:30,contig:true,feather:0,layers:[],cur:-1};
 let orig=null,work=null,wctx=null,mask=null,tmp=null,sel=null,selTmp=null,hasSel=false,IW=0,IH=0,first=null;
 const fxCache=new Map(),undo=[],redo=[];
@@ -305,8 +306,8 @@ const clone=c=>{const n=mk(c.width,c.height);n.getContext('2d').drawImage(c,0,0)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const blockPx=l=>Math.max(2,Math.round(l*2.25));
 let toastT=0;function status(t){const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>o.classList.remove('on'),2800);$('status').textContent=t}
-try{const p=JSON.parse(localStorage.getItem('edit-set')||'{}');for(const k of['tool','fx','lvl','size','ssize','tol','feather'])if(p[k]!=null)S[k]=p[k]}catch(e){}
-const persist=()=>{try{localStorage.setItem('edit-set',JSON.stringify({tool:S.tool,fx:S.fx,lvl:S.lvl,size:S.size,ssize:S.ssize,tol:S.tol,feather:S.feather}))}catch(e){}};
+try{const p=JSON.parse(localStorage.getItem('edit-set')||'{}');for(const k of['tool','fx','nat','lvl','size','ssize','tol','feather'])if(p[k]!=null)S[k]=p[k]}catch(e){}
+const persist=()=>{try{localStorage.setItem('edit-set',JSON.stringify({tool:S.tool,fx:S.fx,nat:S.nat,lvl:S.lvl,size:S.size,ssize:S.ssize,tol:S.tol,feather:S.feather}))}catch(e){}};
 
 /* ===== 모자이크/블러 효과 ===== */
 function effectOf(src,type,l){
@@ -316,14 +317,24 @@ function effectOf(src,type,l){
     pc.drawImage(src,0,0);if(pw>W)pc.drawImage(src,W-1,0,1,H,W,0,pw-W,H);if(ph>H)pc.drawImage(pad,0,H-1,pw,1,0,H,pw,ph-H);
     let cur=pad,cw=pw,chh=ph;while(cw/2>=w*1.01&&chh/2>=h*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(chh/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;chh=n.height}
     const sm=mk(w,h),sc=sm.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,w,h);
-    o.imageSmoothingEnabled=false;o.drawImage(sm,0,0,pw,ph);
+    if(!S.nat){o.imageSmoothingEnabled=false;o.drawImage(sm,0,0,pw,ph)}
+    else{// 자연스럽게: 블록 경계를 아주 살짝 부드럽게 + 원본의 잔결(노이즈·질감)을 다시 얹어 사진과 어울리게
+      const f=clamp(Math.round(b/1.5),1,8),mid=mk(w*f,h*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
+      o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(mid,0,0,pw,ph);
+      const k=3,bl=mk(Math.max(1,Math.round(W/k)),Math.max(1,Math.round(H/k)));{const c=bl.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(src,0,0,bl.width,bl.height)}
+      const bu=mk(W,H),bc=bu.getContext('2d');bc.imageSmoothingQuality='high';bc.drawImage(bl,0,0,W,H);
+      const M=o.getImageData(0,0,W,H),D=src.getContext('2d').getImageData(0,0,W,H).data,B=bc.getImageData(0,0,W,H).data,m=M.data;
+      for(let i=0;i<m.length;i+=4){// 밝기 잔결만, 크기를 제한해서 이목구비 같은 윤곽은 안 드러나게
+        const g=((D[i]-B[i])*.3+(D[i+1]-B[i+1])*.59+(D[i+2]-B[i+2])*.11)*.8,q=g<0?-g:g,v=q>=14?0:g*(1-q/14);m[i]+=v;m[i+1]+=v;m[i+2]+=v}
+      o.putImageData(M,0,0);
+    }
   }else{
     let cur=src;for(const f of[1/Math.max(1,b/2),1/Math.max(1,b/3.2)]){const w=Math.max(1,Math.round(W*f)),h=Math.max(1,Math.round(H*f)),sm=mk(w,h),sc=sm.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,w,h);const up=mk(W,H),uc=up.getContext('2d');uc.imageSmoothingQuality='high';uc.drawImage(sm,0,0,W,H);cur=up}
     o.drawImage(cur,0,0);
   }
   return out;
 }
-function effect(type,l){const key=type+':'+l;if(fxCache.has(key))return fxCache.get(key);const out=effectOf(orig,type,l);fxCache.set(key,out);if(fxCache.size>6)fxCache.delete(fxCache.keys().next().value);return out}
+function effect(type,l){const key=type+':'+l+(S.nat?'n':'');if(fxCache.has(key))return fxCache.get(key);const out=effectOf(orig,type,l);fxCache.set(key,out);if(fxCache.size>6)fxCache.delete(fxCache.keys().next().value);return out}
 
 /* ===== 색 보정 ===== */
 const isAdj0=a=>Object.keys(ADJ0).every(k=>!a[k]);
@@ -341,6 +352,17 @@ function adjust(id,A){
 }
 const adjCanvas=(c,A)=>{const o=clone(c),x=o.getContext('2d');x.putImageData(adjust(x.getImageData(0,0,o.width,o.height),A),0,0);return o};
 // 마스크(알파)로 위에 덮기: base 위에서 마스크 부분만 top으로 바꿈
+// 자연스러운 모자이크: 칠한 영역을 블록 단위로 맞춤(반쪽 블록 없이) + 가장자리만 살짝 부드럽게
+function snapMask(m,x,y,w,h){
+  const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.ceil((x+w)/b)*b-gx,gh=Math.ceil((y+h)/b)*b-gy,bw=gw/b,bh=gh/b;
+  const sm=mk(bw,bh),sc=sm.getContext('2d');let cur=mk(gw,gh);cur.getContext('2d').drawImage(m,gx,gy,gw,gh,0,0,gw,gh);
+  let cw=gw,ch=gh;while(cw/2>=bw*1.01&&ch/2>=bh*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
+  sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,bw,bh);const d=sc.getImageData(0,0,bw,bh),a=d.data;
+  for(let i=0;i<a.length;i+=4){const v=a[i+3]>70?255:0;a[i]=a[i+1]=a[i+2]=255;a[i+3]=v}sc.putImageData(d,0,0);
+  const f=clamp(Math.round(b/1.2),1,10),mid=mk(bw*f,bh*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
+  const out=mk(IW,IH),oc=out.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(mid,gx,gy,gw,gh);
+  return{c:out,x:Math.max(0,gx),y:Math.max(0,gy),w:Math.min(IW,gx+gw)-Math.max(0,gx),h:Math.min(IH,gy+gh)-Math.max(0,gy)};
+}
 function blendMasked(g,top,m,w,h){const t=mk(w,h),tc=t.getContext('2d');tc.drawImage(top,0,0,w,h);tc.globalCompositeOperation='destination-in';tc.drawImage(m,0,0,w,h);g.save();g.globalCompositeOperation='destination-out';g.drawImage(m,0,0,w,h);g.globalCompositeOperation='source-over';g.drawImage(t,0,0);g.restore()}
 let disp=null,dispDirty=true;
 const localOn=()=>hasSel&&!isAdj0(S.ladj);
@@ -483,7 +505,9 @@ function finish(cancel){
   if(shape&&!cancel){const x0=Math.min(shape.a.x,shape.b.x),y0=Math.min(shape.a.y,shape.b.y),x1=Math.max(shape.a.x,shape.b.x),y1=Math.max(shape.a.y,shape.b.y);
     if((x1-x0)*S.s>4&&(y1-y0)*S.s>4){m.fillStyle='#fff';m.beginPath();if(T==='ellipse')m.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7);else m.rect(x0,y0,x1-x0,y1-y0);m.fill();grow(stroke.bb,x0-1,y0-1,x1+1,y1+1)}}
   const bb=stroke.bb,x=clamp(Math.floor(bb.x0),0,IW),y=clamp(Math.floor(bb.y0),0,IH),w=clamp(Math.ceil(bb.x1),0,IW)-x,h=clamp(Math.ceil(bb.y1),0,IH)-y;
-  if(!cancel&&w>0&&h>0){
+  if(!cancel&&w>0&&h>0&&T!=='erase'&&T!=='restore'&&S.fx==='mosaic'&&S.nat){
+    const s=snapMask(mask,x,y,w,h);if(s.w>0&&s.h>0){undoPush({type:'region',x:s.x,y:s.y,before:wctx.getImageData(s.x,s.y,s.w,s.h)});blendMasked(wctx,effect(S.fx,S.lvl),s.c,IW,IH);dispDirty=true;wandData=null}
+  }else if(!cancel&&w>0&&h>0){
     undoPush({type:'region',x,y,before:wctx.getImageData(x,y,w,h)});
     wctx.globalCompositeOperation='destination-out';wctx.drawImage(mask,x,y,w,h,x,y,w,h);wctx.globalCompositeOperation='source-over';
     if(T!=='erase'){const src=T==='restore'?orig:effect(S.fx,S.lvl),t=tmp.getContext('2d');t.clearRect(x,y,w,h);t.drawImage(src,x,y,w,h,x,y,w,h);t.globalCompositeOperation='destination-in';t.drawImage(mask,x,y,w,h,x,y,w,h);t.globalCompositeOperation='source-over';wctx.drawImage(tmp,x,y,w,h,x,y,w,h)}
@@ -543,7 +567,7 @@ $('selNone').onclick=()=>{if(!work||!hasSel)return;bakeLocal();undoPush({type:'s
 const needSel=()=>{if(!work)return false;if(!hasSel){status('먼저 선택 도구로 영역을 골라 주세요.');return false}return true};
 $('sErase').onclick=()=>{if(!needSel())return;commitWork(g=>{g.globalCompositeOperation='destination-out';g.drawImage(sel,0,0)},'선택한 부분을 투명하게 지웠어요.')};
 $('sKeep').onclick=()=>{if(!needSel())return;commitWork(g=>{g.globalCompositeOperation='destination-in';g.drawImage(sel,0,0)},'선택 바깥을 지웠어요.')};
-$('sMosaic').onclick=()=>{if(!needSel())return;commitWork(g=>blendMasked(g,effect(S.fx,S.lvl),sel,IW,IH),`선택 영역을 ${S.fx==='mosaic'?'모자이크':'블러'} 했어요 (강도 ${S.lvl}).`)};
+$('sMosaic').onclick=()=>{if(!needSel())return;commitWork(g=>blendMasked(g,effect(S.fx,S.lvl),S.fx==='mosaic'&&S.nat?snapMask(sel,0,0,IW,IH).c:sel,IW,IH),`선택 영역을 ${S.fx==='mosaic'?'모자이크':'블러'} 했어요 (강도 ${S.lvl}).`)};
 function selBox(){const d=sel.getContext('2d').getImageData(0,0,IW,IH).data;let x0=IW,y0=IH,x1=-1,y1=-1;for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)if(d[(y*IW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
 $('sCrop').onclick=()=>{if(!needSel())return;const b=selBox();if(!b)return;autoMerge();bakeLocal();undoPush(fullSnap());const[a,o]=transformImage((g,s)=>g.drawImage(s,-b.x,-b.y),b.w,b.h);IW=-1;setImage(a,o);status(`선택 영역(${b.w}×${b.h})만 남기고 잘랐어요.`)};
 $('sCopy').onclick=()=>{if(!needSel())return;const b=selBox();if(!b)return;const c=mk(b.w,b.h),g=c.getContext('2d');g.drawImage(work,-b.x,-b.y);g.globalCompositeOperation='destination-in';g.drawImage(sel,-b.x,-b.y);
@@ -779,6 +803,7 @@ $('stools').onclick=e=>{const b=e.target.closest('button');if(b){S.stool=b.datas
 $('smode').onclick=e=>{const b=e.target.closest('button');if(b){S.smode=b.dataset.m;ui()}};
 $('fx').onclick=e=>{const b=e.target.closest('button');if(b){S.fx=b.dataset.f;ui()}};
 $('lvl').oninput=e=>{S.lvl=+e.target.value;ui()};
+$('nat').onchange=e=>{S.nat=e.target.checked;ui()};
 const showBrush=()=>{const r=view.getBoundingClientRect();if(work)hover=hover||{x:(r.width/2-S.tx)/S.s,y:(r.height/2-S.ty)/S.s};draw()};
 $('size').oninput=e=>{S.size=+e.target.value;ui();showBrush()};
 $('ssize').oninput=e=>{S.ssize=+e.target.value;ui();showBrush()};
@@ -792,7 +817,7 @@ function preview(){const p=$('pv').getContext('2d');p.clearRect(0,0,52,52);const
 const press=(sel,attr,val)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===val));
 function ui(){
   press('#tools button','t',S.tool);press('#fx button','f',S.fx);press('#stools button','s',S.stool);press('#smode button','m',S.smode);press('#ctarget button','c',S.target);
-  $('lvl').value=S.lvl;$('size').value=S.size;$('ssize').value=S.ssize;$('tol').value=S.tol;$('feather').value=S.feather;$('contig').checked=S.contig;
+  $('lvl').value=S.lvl;$('nat').checked=S.nat;$('natw').hidden=S.fx!=='mosaic';$('size').value=S.size;$('ssize').value=S.ssize;$('tol').value=S.tol;$('feather').value=S.feather;$('contig').checked=S.contig;
   $('lvlv').textContent=`${S.lvl} · ${S.fx==='mosaic'?'블록':'번짐'} ${S.fx==='mosaic'?blockPx(S.lvl):Math.round(blockPx(S.lvl)*.8)}px`;
   $('sizev').textContent=S.size+'px';$('ssizev').textContent=S.ssize+'px';$('tolv').textContent=S.tol;$('featherv').textContent=S.feather+'px';
   $('toolhint').textContent=HINT[S.tool];$('shint').textContent=SHINT[S.stool];
