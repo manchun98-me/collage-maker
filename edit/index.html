@@ -292,7 +292,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='e-20261205-6';
+const VER='e-20261208-1';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
@@ -464,7 +464,7 @@ async function openFile(f){
   const lim=matchMedia('(pointer:coarse)').matches?3000:5000;
   let w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,lim/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);
   const o=mk(w,h),oc=o.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(img,0,0,w,h);
-  first=clone(o);undo.length=0;redo.length=0;S.adj={...ADJ0};S.ladj={...ADJ0};S.angle=0;S.layers=[];S.cur=-1;S.name=(f.name||'image').replace(/\.[^.]+$/,'');
+  first=clone(o);undo.length=0;redo.length=0;S.adj={...ADJ0};S.ladj={...ADJ0};S.angle=0;S.layers=[];S.cur=-1;S.name=(f.name||'image').replace(/\.[^.]+$/,'');S.ext=((f.name||'').match(/\.([^.]+)$/)||[])[1]||'';{const j=/^jpe?g$/i.test(S.ext);$('fmt').value=$('fmtm').value=j?'jpg':'png'}
   IW=0;$('empty').hidden=true;$('zoombar').hidden=false;setImage(clone(o),o);adjUI();layerUI();
   status(sc<1?`큰 사진이라 ${w}×${h}로 줄여서 열었어요.`:`${w}×${h} 사진을 열었어요.`);
 }
@@ -839,7 +839,7 @@ function finalCanvas(){
 }
 let dl=null;try{window.claude&&window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
 async function save(){
-  if(!work)return;const jpg=$('fmt').value==='jpg',name=`${S.name}-edit.${jpg?'jpg':'png'}`;
+  if(!work)return;const jpg=$('fmt').value==='jpg',same=jpg?/^jpe?g$/i.test(S.ext):/^png$/i.test(S.ext),name=`${S.name}.${same?S.ext:(jpg?'jpg':'png')}`;
   let src=finalCanvas();if(jpg){const j=mk(IW,IH),c=j.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,IW,IH);c.drawImage(src,0,0);src=j}
   const b=await new Promise(r=>src.toBlob(r,jpg?'image/jpeg':'image/png',.95));if(!b){status('저장 파일을 만들지 못했어요.');return}
   if(dl){try{await dl.save({filename:name,data:b});status('저장했어요: '+name);return}catch(err){if(err&&err.code==='declined')return}}
