@@ -154,7 +154,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
         <h2>효과</h2>
         <div class="seg t2" id="fx"><button data-f="mosaic" aria-pressed="true">모자이크</button><button data-f="blur" aria-pressed="false">블러</button></div>
         <div class="field"><label for="lvl">강도 <b class="num" id="lvlv">4</b></label><input id="lvl" type="range" min="1" max="30" value="4"></div>
-        <label id="natw" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="nat" checked style="width:20px;height:20px;accent-color:var(--acc)">자연스럽게 <span style="color:var(--mute);font-size:13px">블록 단위로 맞추고 사진 질감 살리기</span></label>
+        <label id="natw" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="nat" checked style="width:20px;height:20px;accent-color:var(--acc)">자연스럽게 <span style="color:var(--mute);font-size:13px">칠한 범위 그대로, 가장자리·질감 자연스럽게</span></label>
         <div class="preview"><canvas id="pv" width="52" height="52"></canvas><span>칠하는 동안은 흰색으로 표시되고, 손을 떼면 적용돼요.</span></div>
       </div>
 
@@ -292,7 +292,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='e-20261208-1';
+const VER='e-20261214-2';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
@@ -352,16 +352,38 @@ function adjust(id,A){
 }
 const adjCanvas=(c,A)=>{const o=clone(c),x=o.getContext('2d');x.putImageData(adjust(x.getImageData(0,0,o.width,o.height),A),0,0);return o};
 // 마스크(알파)로 위에 덮기: base 위에서 마스크 부분만 top으로 바꿈
-// 자연스러운 모자이크: 칠한 영역을 블록 단위로 맞춤(반쪽 블록 없이) + 가장자리만 살짝 부드럽게
+// 자연스러운 모자이크: 칠한(선택한) 범위 그대로, 밖으로는 절대 안 넘치고 안쪽 가장자리만 살짝 부드럽게
 function snapMask(m,x,y,w,h){
-  const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.ceil((x+w)/b)*b-gx,gh=Math.ceil((y+h)/b)*b-gy,bw=gw/b,bh=gh/b;
-  const sm=mk(bw,bh),sc=sm.getContext('2d');let cur=mk(gw,gh);cur.getContext('2d').drawImage(m,gx,gy,gw,gh,0,0,gw,gh);
-  let cw=gw,ch=gh;while(cw/2>=bw*1.01&&ch/2>=bh*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
-  sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,bw,bh);const d=sc.getImageData(0,0,bw,bh),a=d.data;
-  for(let i=0;i<a.length;i+=4){const v=a[i+3]>70?255:0;a[i]=a[i+1]=a[i+2]=255;a[i+3]=v}sc.putImageData(d,0,0);
-  const f=clamp(Math.round(b/1.2),1,10),mid=mk(bw*f,bh*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
-  const out=mk(IW,IH),oc=out.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(mid,gx,gy,gw,gh);
-  return{c:out,x:Math.max(0,gx),y:Math.max(0,gy),w:Math.min(IW,gx+gw)-Math.max(0,gx),h:Math.min(IH,gy+gh)-Math.max(0,gy)};
+  const k=clamp(Math.round(blockPx(S.lvl)/4),1,4);
+  if(w<=0||h<=0)return{c:mk(IW,IH),x,y,w:0,h:0};
+  const reg=mk(w,h),rc=reg.getContext('2d');rc.drawImage(m,x,y,w,h,0,0,w,h);
+  const sm=mk(Math.max(1,Math.ceil(w/k)),Math.max(1,Math.ceil(h/k))),sc=sm.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(reg,0,0,sm.width,sm.height);
+  const out=mk(IW,IH),oc=out.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(sm,x,y,w,h);
+  oc.globalCompositeOperation='destination-in';oc.drawImage(m,x,y,w,h,x,y,w,h);oc.globalCompositeOperation='source-over';
+  return{c:out,x,y,w,h};
+}
+// 칠한 범위 안의 픽셀만으로 블록 색을 냄 → 범위 밖 색이 섞여 들어오지 않음
+function natMosaic(g,m,x,y,w,h){
+  const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.min(IW,Math.ceil((x+w)/b)*b)-gx,gh=Math.min(IH,Math.ceil((y+h)/b)*b)-gy;
+  if(gw<=0||gh<=0)return;const bw=Math.ceil(gw/b),bh=Math.ceil(gh/b);
+  let cur=mk(bw*b,bh*b);{const c=cur.getContext('2d');c.drawImage(orig,gx,gy,gw,gh,0,0,gw,gh);c.globalCompositeOperation='destination-in';c.drawImage(m,gx,gy,gw,gh,0,0,gw,gh)}
+  let cw=bw*b,ch=bh*b;while(cw/2>=bw*1.01&&ch/2>=bh*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
+  const sm=mk(bw,bh),sc=sm.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,bw,bh);
+  const id=sc.getImageData(0,0,bw,bh),a=id.data,o=new Uint8ClampedArray(a);
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const p=(j*bw+i)*4;if(a[p+3]>0){o[p+3]=255;continue}
+    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=bw||jj>=bh)continue;const q=(jj*bw+ii)*4;if(a[q+3]>0){o[p]=a[q];o[p+1]=a[q+1];o[p+2]=a[q+2];o[p+3]=255;break}}}
+  sc.putImageData(new ImageData(o,bw,bh),0,0);
+  const f=clamp(Math.round(b/1.5),1,8),mid=mk(bw*f,bh*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
+  const ef=mk(gw,gh),ec=ef.getContext('2d');ec.imageSmoothingQuality='high';ec.drawImage(mid,0,0,bw*b,bh*b);
+  // 사진 잔결 다시 얹기 (윤곽처럼 큰 변화는 빼고)
+  const k=3,bl=mk(Math.max(1,Math.round(gw/k)),Math.max(1,Math.round(gh/k)));{const c=bl.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(orig,gx,gy,gw,gh,0,0,bl.width,bl.height)}
+  const bu=mk(gw,gh),bc=bu.getContext('2d');bc.imageSmoothingQuality='high';bc.drawImage(bl,0,0,gw,gh);
+  const M=ec.getImageData(0,0,gw,gh),D=orig.getContext('2d').getImageData(gx,gy,gw,gh).data,B=bc.getImageData(0,0,gw,gh).data,mm=M.data;
+  for(let i=0;i<mm.length;i+=4){const gr=((D[i]-B[i])*.3+(D[i+1]-B[i+1])*.59+(D[i+2]-B[i+2])*.11),q=gr<0?-gr:gr,v=q>=24?0:gr*(1-q/24);mm[i]+=v;mm[i+1]+=v;mm[i+2]+=v;mm[i+3]=255}
+  ec.putImageData(M,0,0);
+  const s=snapMask(m,gx,gy,gw,gh);ec.globalCompositeOperation='destination-in';ec.drawImage(s.c,gx,gy,gw,gh,0,0,gw,gh);
+  g.save();g.globalCompositeOperation='destination-out';g.drawImage(s.c,gx,gy,gw,gh,gx,gy,gw,gh);g.globalCompositeOperation='source-over';g.drawImage(ef,gx,gy);g.restore();
+  return{x:gx,y:gy,w:gw,h:gh};
 }
 function blendMasked(g,top,m,w,h){const t=mk(w,h),tc=t.getContext('2d');tc.drawImage(top,0,0,w,h);tc.globalCompositeOperation='destination-in';tc.drawImage(m,0,0,w,h);g.save();g.globalCompositeOperation='destination-out';g.drawImage(m,0,0,w,h);g.globalCompositeOperation='source-over';g.drawImage(t,0,0);g.restore()}
 let disp=null,dispDirty=true;
@@ -506,7 +528,8 @@ function finish(cancel){
     if((x1-x0)*S.s>4&&(y1-y0)*S.s>4){m.fillStyle='#fff';m.beginPath();if(T==='ellipse')m.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7);else m.rect(x0,y0,x1-x0,y1-y0);m.fill();grow(stroke.bb,x0-1,y0-1,x1+1,y1+1)}}
   const bb=stroke.bb,x=clamp(Math.floor(bb.x0),0,IW),y=clamp(Math.floor(bb.y0),0,IH),w=clamp(Math.ceil(bb.x1),0,IW)-x,h=clamp(Math.ceil(bb.y1),0,IH)-y;
   if(!cancel&&w>0&&h>0&&T!=='erase'&&T!=='restore'&&S.fx==='mosaic'&&S.nat){
-    const s=snapMask(mask,x,y,w,h);if(s.w>0&&s.h>0){undoPush({type:'region',x:s.x,y:s.y,before:wctx.getImageData(s.x,s.y,s.w,s.h)});blendMasked(wctx,effect(S.fx,S.lvl),s.c,IW,IH);dispDirty=true;wandData=null}
+    const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.min(IW,Math.ceil((x+w)/b)*b)-gx,gh=Math.min(IH,Math.ceil((y+h)/b)*b)-gy;
+    if(gw>0&&gh>0){undoPush({type:'region',x:gx,y:gy,before:wctx.getImageData(gx,gy,gw,gh)});natMosaic(wctx,mask,x,y,w,h);dispDirty=true;wandData=null}
   }else if(!cancel&&w>0&&h>0){
     undoPush({type:'region',x,y,before:wctx.getImageData(x,y,w,h)});
     wctx.globalCompositeOperation='destination-out';wctx.drawImage(mask,x,y,w,h,x,y,w,h);wctx.globalCompositeOperation='source-over';
@@ -567,7 +590,7 @@ $('selNone').onclick=()=>{if(!work||!hasSel)return;bakeLocal();undoPush({type:'s
 const needSel=()=>{if(!work)return false;if(!hasSel){status('먼저 선택 도구로 영역을 골라 주세요.');return false}return true};
 $('sErase').onclick=()=>{if(!needSel())return;commitWork(g=>{g.globalCompositeOperation='destination-out';g.drawImage(sel,0,0)},'선택한 부분을 투명하게 지웠어요.')};
 $('sKeep').onclick=()=>{if(!needSel())return;commitWork(g=>{g.globalCompositeOperation='destination-in';g.drawImage(sel,0,0)},'선택 바깥을 지웠어요.')};
-$('sMosaic').onclick=()=>{if(!needSel())return;commitWork(g=>blendMasked(g,effect(S.fx,S.lvl),S.fx==='mosaic'&&S.nat?snapMask(sel,0,0,IW,IH).c:sel,IW,IH),`선택 영역을 ${S.fx==='mosaic'?'모자이크':'블러'} 했어요 (강도 ${S.lvl}).`)};
+$('sMosaic').onclick=()=>{if(!needSel())return;commitWork(g=>S.fx==='mosaic'&&S.nat?natMosaic(g,sel,0,0,IW,IH):blendMasked(g,effect(S.fx,S.lvl),sel,IW,IH),`선택 영역을 ${S.fx==='mosaic'?'모자이크':'블러'} 했어요 (강도 ${S.lvl}).`)};
 function selBox(){const d=sel.getContext('2d').getImageData(0,0,IW,IH).data;let x0=IW,y0=IH,x1=-1,y1=-1;for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)if(d[(y*IW+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
 $('sCrop').onclick=()=>{if(!needSel())return;const b=selBox();if(!b)return;autoMerge();bakeLocal();undoPush(fullSnap());const[a,o]=transformImage((g,s)=>g.drawImage(s,-b.x,-b.y),b.w,b.h);IW=-1;setImage(a,o);status(`선택 영역(${b.w}×${b.h})만 남기고 잘랐어요.`)};
 $('sCopy').onclick=()=>{if(!needSel())return;const b=selBox();if(!b)return;const c=mk(b.w,b.h),g=c.getContext('2d');g.drawImage(work,-b.x,-b.y);g.globalCompositeOperation='destination-in';g.drawImage(sel,-b.x,-b.y);
