@@ -292,7 +292,7 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 
 <script>
 {
-const VER='e-20261214-2';
+const VER='e-20261214-3';
 try{if(location.protocol.startsWith('http'))fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('rl')!==m[1]){sessionStorage.setItem('rl',m[1]);location.reload()}}).catch(()=>{})}catch(e){}
 const $=id=>document.getElementById(id);
 const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
@@ -362,28 +362,47 @@ function snapMask(m,x,y,w,h){
   oc.globalCompositeOperation='destination-in';oc.drawImage(m,x,y,w,h,x,y,w,h);oc.globalCompositeOperation='source-over';
   return{c:out,x,y,w,h};
 }
-// 칠한 범위 안의 픽셀만으로 블록 색을 냄 → 범위 밖 색이 섞여 들어오지 않음
-function natMosaic(g,m,x,y,w,h){
-  const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.min(IW,Math.ceil((x+w)/b)*b)-gx,gh=Math.min(IH,Math.ceil((y+h)/b)*b)-gy;
-  if(gw<=0||gh<=0)return;const bw=Math.ceil(gw/b),bh=Math.ceil(gh/b);
-  let cur=mk(bw*b,bh*b);{const c=cur.getContext('2d');c.drawImage(orig,gx,gy,gw,gh,0,0,gw,gh);c.globalCompositeOperation='destination-in';c.drawImage(m,gx,gy,gw,gh,0,0,gw,gh)}
-  let cw=bw*b,ch=bh*b;while(cw/2>=bw*1.01&&ch/2>=bh*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
+// 자연스러운 모자이크: 범위 밖은 그대로, 범위 안쪽 가장자리에서 원본 → 잔 모자이크 → 큰 모자이크로 서서히 넘어감
+// 블록 색은 범위 안 픽셀만으로 계산(바깥 색이 묻어나지 않게)
+function mosLayer(m,x,y,w,h,bs){
+  const gx=Math.floor(x/bs)*bs,gy=Math.floor(y/bs)*bs,bw=Math.ceil((x+w-gx)/bs),bh=Math.ceil((y+h-gy)/bs),PW=bw*bs,PH=bh*bs;
+  let cur=mk(PW,PH);{const c=cur.getContext('2d');c.drawImage(orig,-gx,-gy);c.globalCompositeOperation='destination-in';c.drawImage(m,-gx,-gy)}
+  let cw=PW,ch=PH;while(cw/2>=bw*1.01&&ch/2>=bh*1.01){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
   const sm=mk(bw,bh),sc=sm.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(cur,0,0,bw,bh);
-  const id=sc.getImageData(0,0,bw,bh),a=id.data,o=new Uint8ClampedArray(a);
-  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const p=(j*bw+i)*4;if(a[p+3]>0){o[p+3]=255;continue}
-    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=bw||jj>=bh)continue;const q=(jj*bw+ii)*4;if(a[q+3]>0){o[p]=a[q];o[p+1]=a[q+1];o[p+2]=a[q+2];o[p+3]=255;break}}}
+  const a=sc.getImageData(0,0,bw,bh).data,o=new Uint8ClampedArray(a);
+  for(let pass=0;pass<2;pass++)for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const p=(j*bw+i)*4;if(o[p+3]>0){o[p+3]=255;continue}
+    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=bw||jj>=bh)continue;const q=(jj*bw+ii)*4;if(o[q+3]===255||(pass===0&&a[q+3]>0)){o[p]=o[q];o[p+1]=o[q+1];o[p+2]=o[q+2];o[p+3]=254;break}}}
+  for(let p=3;p<o.length;p+=4)if(o[p])o[p]=255;
   sc.putImageData(new ImageData(o,bw,bh),0,0);
-  const f=clamp(Math.round(b/1.5),1,8),mid=mk(bw*f,bh*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
-  const ef=mk(gw,gh),ec=ef.getContext('2d');ec.imageSmoothingQuality='high';ec.drawImage(mid,0,0,bw*b,bh*b);
+  const f=clamp(Math.round(bs/1.5),1,8),mid=mk(bw*f,bh*f),mc=mid.getContext('2d');mc.imageSmoothingEnabled=false;mc.drawImage(sm,0,0,mid.width,mid.height);
+  const out=mk(w,h),oc=out.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(mid,gx-x,gy-y,PW,PH);
   // 사진 잔결 다시 얹기 (윤곽처럼 큰 변화는 빼고)
-  const k=3,bl=mk(Math.max(1,Math.round(gw/k)),Math.max(1,Math.round(gh/k)));{const c=bl.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(orig,gx,gy,gw,gh,0,0,bl.width,bl.height)}
-  const bu=mk(gw,gh),bc=bu.getContext('2d');bc.imageSmoothingQuality='high';bc.drawImage(bl,0,0,gw,gh);
-  const M=ec.getImageData(0,0,gw,gh),D=orig.getContext('2d').getImageData(gx,gy,gw,gh).data,B=bc.getImageData(0,0,gw,gh).data,mm=M.data;
-  for(let i=0;i<mm.length;i+=4){const gr=((D[i]-B[i])*.3+(D[i+1]-B[i+1])*.59+(D[i+2]-B[i+2])*.11),q=gr<0?-gr:gr,v=q>=24?0:gr*(1-q/24);mm[i]+=v;mm[i+1]+=v;mm[i+2]+=v;mm[i+3]=255}
-  ec.putImageData(M,0,0);
-  const s=snapMask(m,gx,gy,gw,gh);ec.globalCompositeOperation='destination-in';ec.drawImage(s.c,gx,gy,gw,gh,0,0,gw,gh);
-  g.save();g.globalCompositeOperation='destination-out';g.drawImage(s.c,gx,gy,gw,gh,gx,gy,gw,gh);g.globalCompositeOperation='source-over';g.drawImage(ef,gx,gy);g.restore();
-  return{x:gx,y:gy,w:gw,h:gh};
+  const k=3,bl=mk(Math.max(1,Math.round(w/k)),Math.max(1,Math.round(h/k)));{const c=bl.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(orig,x,y,w,h,0,0,bl.width,bl.height)}
+  const bu=mk(w,h),bc=bu.getContext('2d');bc.imageSmoothingQuality='high';bc.drawImage(bl,0,0,w,h);
+  const M=oc.getImageData(0,0,w,h),D=orig.getContext('2d').getImageData(x,y,w,h).data,B=bc.getImageData(0,0,w,h).data,mm=M.data;
+  for(let i=0;i<mm.length;i+=4){const gr=(D[i]-B[i])*.3+(D[i+1]-B[i+1])*.59+(D[i+2]-B[i+2])*.11,q=gr<0?-gr:gr,v=q>=10?0:gr*.7*(1-q/10);mm[i]+=v;mm[i+1]+=v;mm[i+2]+=v;mm[i+3]=255}
+  oc.putImageData(M,0,0);return out;
+}
+// 범위 안쪽으로 R 픽셀에 걸쳐 0→1로 올라가는 가중치(범위 밖은 항상 0)
+function rampMask(m,x,y,w,h,R){
+  const P=Math.ceil(R)+2,X=x-P,Y=y-P,W=w+2*P,H=h+2*P,k=Math.max(1,R/2);
+  const sw=Math.max(1,Math.round(W/k)),sh=Math.max(1,Math.round(H/k));
+  let cur=mk(W,H);cur.getContext('2d').drawImage(m,-X,-Y);let cw=W,ch=H;
+  while(cw/2>=sw&&ch/2>=sh){const n=mk(Math.ceil(cw/2),Math.ceil(ch/2)),nc=n.getContext('2d');nc.imageSmoothingQuality='high';nc.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
+  const sm=mk(sw,sh);{const c=sm.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(cur,0,0,sw,sh)}
+  const big=mk(W,H),bc=big.getContext('2d');bc.imageSmoothingQuality='high';bc.drawImage(sm,0,0,W,H);
+  const d=bc.getImageData(P,P,w,h),a=d.data,hard=mk(w,h);hard.getContext('2d').drawImage(m,-x,-y);const ha=hard.getContext('2d').getImageData(0,0,w,h).data;
+  for(let i=0;i<a.length;i+=4){let v=(a[i+3]/255-.5)*2;v=v<0?0:v>1?1:v;v=v*v*(3-2*v);a[i]=a[i+1]=a[i+2]=255;a[i+3]=Math.round(v*ha[i+3])}
+  const out=mk(w,h);out.getContext('2d').putImageData(d,0,0);return out;
+}
+function layerBlend(g,top,mask,x,y){const t=mk(top.width,top.height),c=t.getContext('2d');c.drawImage(top,0,0);c.globalCompositeOperation='destination-in';c.drawImage(mask,0,0);
+  g.save();g.globalCompositeOperation='destination-out';g.drawImage(mask,x,y);g.globalCompositeOperation='source-over';g.drawImage(t,x,y);g.restore()}
+function natMosaic(g,m,x,y,w,h){
+  x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.min(IW-x,Math.ceil(w));h=Math.min(IH-y,Math.ceil(h));if(w<=0||h<=0)return;
+  const b=blockPx(S.lvl),fb=Math.max(2,Math.round(b/2));
+  // 1) 가장자리부터 잔 모자이크로 스며들고  2) 안쪽으로 갈수록 원래 크기 블록
+  layerBlend(g,mosLayer(m,x,y,w,h,fb),rampMask(m,x,y,w,h,Math.max(2,b*.45)),x,y);
+  layerBlend(g,mosLayer(m,x,y,w,h,b),rampMask(m,x,y,w,h,Math.max(3,b*1.3)),x,y);
 }
 function blendMasked(g,top,m,w,h){const t=mk(w,h),tc=t.getContext('2d');tc.drawImage(top,0,0,w,h);tc.globalCompositeOperation='destination-in';tc.drawImage(m,0,0,w,h);g.save();g.globalCompositeOperation='destination-out';g.drawImage(m,0,0,w,h);g.globalCompositeOperation='source-over';g.drawImage(t,0,0);g.restore()}
 let disp=null,dispDirty=true;
@@ -528,8 +547,7 @@ function finish(cancel){
     if((x1-x0)*S.s>4&&(y1-y0)*S.s>4){m.fillStyle='#fff';m.beginPath();if(T==='ellipse')m.ellipse((x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2,0,0,7);else m.rect(x0,y0,x1-x0,y1-y0);m.fill();grow(stroke.bb,x0-1,y0-1,x1+1,y1+1)}}
   const bb=stroke.bb,x=clamp(Math.floor(bb.x0),0,IW),y=clamp(Math.floor(bb.y0),0,IH),w=clamp(Math.ceil(bb.x1),0,IW)-x,h=clamp(Math.ceil(bb.y1),0,IH)-y;
   if(!cancel&&w>0&&h>0&&T!=='erase'&&T!=='restore'&&S.fx==='mosaic'&&S.nat){
-    const b=blockPx(S.lvl),gx=Math.floor(x/b)*b,gy=Math.floor(y/b)*b,gw=Math.min(IW,Math.ceil((x+w)/b)*b)-gx,gh=Math.min(IH,Math.ceil((y+h)/b)*b)-gy;
-    if(gw>0&&gh>0){undoPush({type:'region',x:gx,y:gy,before:wctx.getImageData(gx,gy,gw,gh)});natMosaic(wctx,mask,x,y,w,h);dispDirty=true;wandData=null}
+    undoPush({type:'region',x,y,before:wctx.getImageData(x,y,w,h)});natMosaic(wctx,mask,x,y,w,h);dispDirty=true;wandData=null;
   }else if(!cancel&&w>0&&h>0){
     undoPush({type:'region',x,y,before:wctx.getImageData(x,y,w,h)});
     wctx.globalCompositeOperation='destination-out';wctx.drawImage(mask,x,y,w,h,x,y,w,h);wctx.globalCompositeOperation='source-over';
